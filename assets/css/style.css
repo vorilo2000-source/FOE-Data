@@ -128,3 +128,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, th:focus-visibl
 .activity-legend { display:flex; flex-wrap:wrap; gap:14px; margin:12px 0; font-size:12px; color:var(--muted); } /* Legenda. */
 .legend-item { display:flex; align-items:center; gap:6px; } /* Indicator en betekenis. */
 .toolbar button { background:var(--accent); color:#13171d; border:0; padding:10px 16px; border-radius:6px; } /* Periode toepassen. */
+
+/* ======================= TWO-SEGMENT ACTIVITY INDICATOR ======================= */
+.activity-dot.activity-split { display:inline-flex; width:18px; height:18px; min-width:18px; padding:0; gap:0; border:1px solid #718096; border-radius:50%; overflow:hidden; background:transparent; vertical-align:middle; } /* Ronde dubbelindicator. */
+.activity-split .activity-half { display:block; width:50%; height:100%; flex:0 0 50%; } /* Twee gelijke helften. */
+.activity-half--point-up { background:#f59e0b; } /* Puntengroei. */
+.activity-half--point-down { background:#ef4444; } /* Puntenverlies. */
+.activity-half--battle-up { background:#22c55e; } /* Extra gevechten. */
+.activity-half--same { background:#808080; } /* Geen verandering. */
+.activity-half--unknown { background:radial-gradient(circle,#9ca3af 0.6px,transparent 0.8px) 0 0/4px 4px; } /* Ontbrekende meting. */
+button.activity-split { cursor:pointer; } /* Klikbare dagdetails. */

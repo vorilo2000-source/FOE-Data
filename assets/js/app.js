@@ -221,7 +221,7 @@ const wrap=el("div","table-wrap activity-matrix"); // Horizontaal scrollbare mat
 const details=el("p","muted","Selecteer een dagindicator voor details."); // Dagdetails.
 details.setAttribute("aria-live","polite"); // Toegankelijke detailweergave.
 const legend=el("div","activity-legend"); // Legenda.
-[["fight","Meer gevechten"],["growth","Alleen puntengroei"],["unchanged","Geen gemeten groei"],["unknown","Geen vergelijkbare gegevens"]].forEach(([type,label])=>{const item=el("span","legend-item");item.append(el("span","activity-dot "+type),el("span","",label));legend.append(item);}); // Indicatoren toelichten.
+[["point-up","unknown","Puntengroei"],["point-down","unknown","Puntenverlies"],["unknown","battle-up","Meer gevechten"],["same","same","Geen gemeten verandering"],["unknown","unknown","Onbekende gegevens"]].forEach(([p,b,label])=>{const item=el("span","legend-item");item.append(makeActivityDot("span",p,b),el("span","",label));legend.append(item);}); // Onafhankelijke indicatorhelften toelichten.
 box.append(toolbar,summary,legend,wrap,details); // Paneel samenstellen.
 content.append(box); // Paneel tonen.
 const history=new Map(); // Historie per speler en datum.
@@ -236,7 +236,9 @@ const before=history.get(String(playerId)+"|"+previous.toISOString().slice(0,10)
 const points=current?.points&&before?.points?current.points.value-before.points.value:null; // Puntengroei.
 const battles=current?.battles&&before?.battles?current.battles.value-before.battles.value:null; // Gevechtsgroei.
 const type=points==null||battles==null||points<0||battles<0?"unknown":battles>0?"fight":points>0?"growth":"unchanged"; // Dagindicator bepalen.
-return {type,points,battles}; // Resultaat retourneren.
+const pointState=points==null?"unknown":points>0?"point-up":points<0?"point-down":"same"; // Puntengroei onafhankelijk beoordelen.
+const battleState=battles==null||battles<0?"unknown":battles>0?"battle-up":"same"; // Gevechtsgroei onafhankelijk beoordelen.
+return {pointState,battleState,points,battles}; // Beide indicatorhelften retourneren. // Resultaat retourneren.
 }
 
 // ======================= MATRIX RENDERING =======================
@@ -263,9 +265,9 @@ tr.append(el("th","member-name",member.name)); // Spelersnaam.
 let hasData=false; // Gegevensdekking per lid.
 dates.forEach(date=>{ // Elke kalenderdag verwerken.
 const result=classify(member.player_id,date); // Dagstatus bepalen.
-if(result.type!=="unknown")hasData=true; // Vergelijkbare gegevens vaststellen.
+if(result.pointState!=="unknown"||result.battleState!=="unknown")hasData=true; // Vergelijkbare gegevens vaststellen.
 const td=el("td","activity-cell"); // Kalendercel.
-const dot=el("button","activity-dot "+result.type); // Gekleurde indicator.
+const dot=makeActivityDot("button",result.pointState,result.battleState); // Gekleurde indicator.
 const label=member.name+" | "+dateFmt(date)+" | Punten: "+fmt(result.points)+" | Gevechten: "+fmt(result.battles); // Dagdetails opbouwen.
 dot.title=label; // Tooltip.
 dot.setAttribute("aria-label",label); // Toegankelijk label.
@@ -278,7 +280,7 @@ tbody.append(tr); // Spelersrij toevoegen.
 }); // Einde gildeleden.
 table.append(thead,tbody); // Tabel samenstellen.
 wrap.append(table); // Activiteitenmatrix tonen.
-summary.textContent=members.length+" geregistreerde leden | "+length+" dagen | "+covered+" leden met vergelijkbare gegevens in deze periode. Bron: ScoreDB. Alleen opeenvolgende dagen met vergelijkbare metingen worden geclassificeerd."; // Gegevensdekking tonen.
+summary.textContent=members.length+" geregistreerde leden | "+length+" dagen | "+covered+" leden met vergelijkbare gegevens in deze periode. Bron: ScoreDB. Links: punten. Rechts: gevechten. Iedere helft wordt afzonderlijk beoordeeld op basis van opeenvolgende dagmetingen."; // Gegevensdekking tonen.
 }
 updateWindow(); // Gekozen periode toepassen.
 guild.addEventListener("change",draw); // Ander gilde selecteren.
@@ -319,4 +321,14 @@ currentTable=content.lastElementChild; // Nieuwe tabel onthouden.
 }
 select.addEventListener("change",drawMembers); // Ledenlijst bij gildewijziging vernieuwen.
 drawMembers(); // Eerste ledenlijst tonen.
+}
+// ======================= TWO-SEGMENT ACTIVITY INDICATOR =======================
+function makeActivityDot(tag,points,battles) { // Indicator met twee onafhankelijke helften maken.
+const dot=el(tag,"activity-dot activity-split"); // Ronde indicator.
+const left=el("span","activity-half activity-half--"+points); // Puntenstatus links.
+const right=el("span","activity-half activity-half--"+battles); // Gevechtsstatus rechts.
+left.setAttribute("aria-hidden","true"); // Detailtekst op de hoofdindicator gebruiken.
+right.setAttribute("aria-hidden","true"); // Detailtekst op de hoofdindicator gebruiken.
+dot.append(left,right); // Beide helften samenvoegen.
+return dot; // Indicator retourneren.
 }
