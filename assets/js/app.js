@@ -194,18 +194,34 @@ const toolbar=el("div","toolbar"); // Selectiebalk.
 const guild=el("select"); // Gildeselectie.
 guild.setAttribute("aria-label","Gilde"); // Toegankelijk label.
 data.guilds.forEach(g=>{const option=el("option","",g.name);option.value=g.guild_id;guild.append(option);}); // Beschikbare gilden.
-const from=el("input"); // Begindatum.
-from.type="date"; // Datumveld.
-from.setAttribute("aria-label","Begindatum"); // Toegankelijk label.
-const to=el("input"); // Einddatum.
-to.type="date"; // Datumveld.
-to.setAttribute("aria-label","Einddatum"); // Toegankelijk label.
-to.value=data.scoredb_snapshot||data.snapshot; // Standaard einddatum.
-const startDate=new Date((data.scoredb_snapshot||data.snapshot)+"T00:00:00Z"); // Peildatum bepalen.
-startDate.setUTCDate(startDate.getUTCDate()-29); // Standaard dertig dagen.
-from.value=startDate.toISOString().slice(0,10); // Begindatum instellen.
-const apply=el("button","","Tonen"); // Periode toepassen.
-toolbar.append(el("span","","Gilde"),guild,el("span","","Van"),from,el("span","","Tot"),to,apply); // Selectievelden toevoegen.
+const from={value:""}; // Interne begindatum.
+const to={value:""}; // Interne einddatum.
+const snapshot=data.scoredb_snapshot||data.snapshot; // Recentste peildatum.
+const datesAvailable=(data.scoredb_history||[]).map(r=>r.date).sort(); // Beschikbare meetperiode.
+function monday(date) { // Maandag van een kalenderweek bepalen.
+const day=new Date(date+"T00:00:00Z"); // Datum in UTC.
+day.setUTCDate(day.getUTCDate()-(day.getUTCDay()+6)%7); // Teruggaan naar maandag.
+return day; // Weekbegin retourneren.
+}
+const firstWeek=monday(datesAvailable[0]||snapshot); // Oudste beschikbare week.
+const lastWeek=monday(snapshot); // Recentste beschikbare week.
+let week=new Date(lastWeek); // Starten in de recentste week.
+const previousWeek=el("button","","-"); // Vorige week.
+const nextWeek=el("button","","+"); // Volgende week.
+previousWeek.setAttribute("aria-label","Vorige week"); // Toegankelijk label.
+nextWeek.setAttribute("aria-label","Volgende week"); // Toegankelijk label.
+const weekLabel=el("strong"); // Geselecteerde week tonen.
+function updateWeek() { // Weekperiode actualiseren.
+from.value=week.toISOString().slice(0,10); // Maandag bepalen.
+const end=new Date(week.getTime()+6*86400000).toISOString().slice(0,10); // Zondag bepalen.
+to.value=end>snapshot?snapshot:end; // Begrenzen op beschikbare peildatum.
+weekLabel.textContent=dateFmt(from.value)+" - "+dateFmt(to.value); // Weekperiode tonen.
+previousWeek.disabled=week<=firstWeek; // Oudste week begrenzen.
+nextWeek.disabled=week>=lastWeek; // Recentste week begrenzen.
+}
+previousWeek.addEventListener("click",()=>{week.setUTCDate(week.getUTCDate()-7);updateWeek();draw();}); // Zeven dagen terug.
+nextWeek.addEventListener("click",()=>{week.setUTCDate(week.getUTCDate()+7);updateWeek();draw();}); // Zeven dagen vooruit.
+toolbar.append(el("span","","Gilde"),guild,previousWeek,weekLabel,nextWeek); // Weeknavigatie tonen.
 const summary=el("p","muted"); // Samenvatting van gegevensdekking.
 const wrap=el("div","table-wrap activity-matrix"); // Horizontaal scrollbare matrix.
 const details=el("p","muted","Selecteer een dagindicator voor details."); // Dagdetails.
@@ -270,7 +286,7 @@ table.append(thead,tbody); // Tabel samenstellen.
 wrap.append(table); // Activiteitenmatrix tonen.
 summary.textContent=members.length+" geregistreerde leden | "+length+" dagen | "+covered+" leden met vergelijkbare gegevens in deze periode. Bron: ScoreDB. Alleen opeenvolgende dagen met vergelijkbare metingen worden geclassificeerd."; // Gegevensdekking tonen.
 }
-apply.addEventListener("click",draw); // Gekozen periode toepassen.
+updateWeek(); // Gekozen periode toepassen.
 guild.addEventListener("change",draw); // Ander gilde selecteren.
 draw(); // Eerste activiteitenmatrix tonen.
 }
