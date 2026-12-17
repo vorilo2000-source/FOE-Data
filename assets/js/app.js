@@ -1,0 +1,308 @@
+// ======================= APPLICATION STATE =======================
+let data = null; // Geladen websitegegevens.
+const content = document.getElementById("content"); // Dynamische inhoud.
+const status = document.getElementById("status"); // Statusmeldingen.
+const fmt = value => value == null ? "-" : Number(value).toLocaleString("nl-NL"); // Nederlandse getalnotatie.
+const dateFmt = value => value ? new Date(value).toLocaleDateString("nl-NL", {timeZone:"UTC"}) : "-"; // Datumweergave.
+
+// ======================= DOM HELPERS =======================
+function el(tag, className = "", text = "") { // Veilig HTML-element maken.
+const node = document.createElement(tag); // Element aanmaken.
+node.className = className; // CSS-klasse instellen.
+node.textContent = text; // Tekst veilig invoegen.
+return node; // Element retourneren.
+}
+function metric(label, value) { // Statistiekkaart maken.
+const card = el("div", "metric"); // Kaartcontainer.
+card.append(el("span","metric-label",label),el("strong","metric-value",fmt(value))); // Label en waarde.
+return card; // Kaart retourneren.
+}
+function panel(title) { // Inhoudspaneel maken.
+const node = el("section","panel"); // Paneelcontainer.
+node.append(el("h3","",title)); // Paneeltitel.
+return node; // Paneel retourneren.
+}
+
+// ======================= DATA TABLE COMPONENT =======================
+function renderTable(records, columns, searchFields, heading = "") { // Herbruikbare datatabel.
+const box = panel(heading || "Overzicht"); // Tabelpaneel.
+const toolbar = el("div","toolbar"); // Zoekbalk.
+const search = el("input"); // Zoekveld.
+search.type = "search"; // Zoekinvoer.
+search.placeholder = "Zoeken..."; // Zoekinstructie.
+search.setAttribute("aria-label","Zoeken"); // Toegankelijk label.
+const size = el("select"); // Aantal rijen selecteren.
+size.setAttribute("aria-label","Records per pagina"); // Toegankelijk label.
+[10,25,50,100].forEach(n => { const option = el("option","",n+" per pagina"); option.value=n; size.append(option); }); // Paginaopties.
+size.value = "25"; // Standaard paginagrootte.
+toolbar.append(search,size); // Bediening toevoegen.
+const wrap = el("div","table-wrap"); // Scrollcontainer.
+const table = el("table"); // Tabel.
+const thead = el("thead"); // Tabelkop.
+const tbody = el("tbody"); // Tabelinhoud.
+const head = el("tr"); // Kolomkoppen.
+const pager = el("div","pager"); // Paginering.
+const prev = el("button","","Vorige"); // Vorige pagina.
+const next = el("button","","Volgende"); // Volgende pagina.
+const count = el("span","muted"); // Recordaantal.
+let page=0, sortKey=null, descending=false; // Tabelstatus.
+function draw() { // Tabel opnieuw tekenen.
+const query = search.value.toLocaleLowerCase("nl-NL").trim(); // Zoektekst normaliseren.
+let results = records.filter(row => searchFields.some(key => String(row[key] ?? "").toLocaleLowerCase("nl-NL").includes(query))); // Records filteren.
+if(sortKey) results.sort((a,b) => {const x=a[sortKey], y=b[sortKey]; if(x==null)return y==null?0:1; if(y==null)return -1; const c=typeof x==="number"&&typeof y==="number"?x-y:String(x).localeCompare(String(y),"nl",{numeric:true}); return descending?-c:c;}); // Sortering uitvoeren.
+const limit=Number(size.value); // Gekozen paginagrootte.
+const pages=Math.max(1,Math.ceil(results.length/limit)); // Aantal pagina's.
+page=Math.min(page,pages-1); // Geldige pagina bewaken.
+tbody.replaceChildren(); // Oude rijen verwijderen.
+results.slice(page*limit,(page+1)*limit).forEach(row => { // Zichtbare rijen verwerken.
+const tr=el("tr"); // Nieuwe tabelrij.
+columns.forEach(col => {const value=row[col.key];const td=el("td",col.numeric?"num":"",col.format?col.format(value):String(value??"-"));tr.append(td);}); // Cellen vullen.
+tbody.append(tr); // Rij toevoegen.
+}); // Einde zichtbare rijen.
+if(!results.length){const tr=el("tr");const td=el("td","","Geen gegevens gevonden");td.colSpan=columns.length;tr.append(td);tbody.append(tr);} // Lege resultaten tonen.
+count.textContent=results.length+" records | Pagina "+(page+1)+" van "+pages; // Paginastatus.
+prev.disabled=page===0; // Eerste pagina controleren.
+next.disabled=page>=pages-1; // Laatste pagina controleren.
+}
+columns.forEach(col=>{const th=el("th",col.numeric?"num":"",col.label);th.tabIndex=0;th.style.cursor="pointer";const sort=()=>{descending=sortKey===col.key?!descending:!!col.numeric;sortKey=col.key;page=0;draw();};th.addEventListener("click",sort);th.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();sort();}});head.append(th);}); // Sorteerbare kolomkoppen.
+search.addEventListener("input",()=>{page=0;draw();}); // Live zoeken.
+size.addEventListener("change",()=>{page=0;draw();}); // Paginagrootte veranderen.
+prev.addEventListener("click",()=>{page--;draw();}); // Vorige pagina.
+next.addEventListener("click",()=>{page++;draw();}); // Volgende pagina.
+thead.append(head); // Tabelkop toevoegen.
+table.append(thead,tbody); // Tabel samenstellen.
+wrap.append(table); // Scrollcontainer vullen.
+pager.append(prev,count,next); // Paginering samenstellen.
+box.append(toolbar,wrap,pager); // Paneel samenstellen.
+content.append(box); // Paneel tonen.
+draw(); // Eerste weergave.
+}
+
+// ======================= COLUMN DEFINITIONS =======================
+const textCol=(key,label)=>({key,label}); // Tekstkolom.
+const numCol=(key,label)=>({key,label,numeric:true,format:fmt}); // Numerieke kolom.
+const playerCols=[numCol("rank","Positie"),textCol("name","Speler"),textCol("guild_name","Gilde"),numCol("points","Punten"),numCol("points_change","Groei"),numCol("points_change_7d","7 dagen"),numCol("points_change_30d","30 dagen"),numCol("battles","Gevechten"),numCol("battles_change","Groei gevechten")]; // Spelerskolommen.
+
+// ======================= DASHBOARD =======================
+function renderDashboard() { // Wereldstatistieken tonen.
+const w=data.dashboard.worldStatistics; // Wereldgegevens selecteren.
+const grid=el("div","metrics"); // Kaartenraster.
+grid.append(metric("Spelers boven 5.000 punten",w.playersAbove5kpts),metric("Actieve spelers",w.activePlayersCount),metric("Actieve vechters",w.activeFightersCount),metric("Unity-leden",data.guild_members.filter(p=>Number(p.guild_id)===25025).length),metric("Unity Academy - bekende leden",data.guild_members.filter(p=>Number(p.guild_id)===14575).length)); // Kernstatistieken.
+content.append(grid); // Statistieken tonen.
+renderTable(data.players.slice(0,10),[numCol("rank","Positie"),textCol("name","Speler"),textCol("guild_name","Gilde"),numCol("points","Punten"),numCol("battles","Gevechten")],["name","guild_name"],"Top 10 spelers"); // Ranglijst tonen.
+}
+
+// ======================= NAVIGATION =======================
+const descriptions={dashboard:"Wereldstatistieken",players:"Geimporteerde spelersranglijst",guilds:"Beschikbare gildestatistieken",members:"Leden per geselecteerd gilde",activity:"Historische punten- en gevechtsontwikkeling",changes:"Geregistreerde gildewissels"}; // Paginabeschrijvingen.
+function navigate(view) { // Geselecteerde pagina openen.
+if(!data)return; // Wachten op gegevens.
+const button=document.querySelector('[data-view="'+view+'"]'); // Navigatieknop zoeken.
+if(!button)return; // Ongeldige pagina negeren.
+document.querySelectorAll(".nav-button").forEach(b=>b.classList.toggle("active",b===button)); // Actieve pagina markeren.
+document.getElementById("view-title").textContent=button.textContent; // Paginatitel bijwerken.
+document.getElementById("view-description").textContent=descriptions[view]; // Omschrijving bijwerken.
+content.replaceChildren(); // Oude inhoud verwijderen.
+status.textContent="Deelgegevens – peildatum "+dateFmt(data.snapshot); // Importbeperking tonen.
+if(view==="dashboard")renderDashboard(); // Dashboard.
+if(view==="players")renderTable(data.players,playerCols,["name","guild_name"],"Spelers"); // Spelers.
+if(view==="guilds")renderTable(data.guilds,[numCol("rank","Positie"),textCol("name","Gilde"),numCol("prestige","Prestige"),numCol("level","Niveau"),numCol("members_count","Leden"),numCol("points","Punten")],["name"],"Gilden"); // Gilden.
+if(view==="members")renderGuildMembers(); // Gildeleden.
+if(view==="activity")renderGuildActivity(); // Activiteitskalender.
+if(view==="changes")renderTable(data.guild_changes,[{key:"change_date",label:"Datum",format:dateFmt},textCol("player_name","Speler"),textCol("previous_guild_name","Vorig gilde"),textCol("current_guild_name","Nieuw gilde")],["player_name","previous_guild_name","current_guild_name"],"Gildewissels"); // Gildewissels.
+}
+document.querySelectorAll(".nav-button").forEach(b=>b.addEventListener("click",()=>{location.hash=b.dataset.view;})); // Navigatie via URL-fragment.
+window.addEventListener("hashchange",()=>navigate(location.hash.slice(1)||"dashboard")); // Navigatiewijzigingen verwerken.
+
+// ======================= DATA LOADER =======================
+fetch("./data/foe-data.json") // Lokale JSON laden.
+.then(response=>{if(!response.ok)throw new Error("HTTP "+response.status);return response.json();}) // HTTP-resultaat controleren.
+.then(result=>{data=prepareDemoData(result);document.getElementById("snapshot").textContent="Geimporteerd "+dateFmt(data.snapshot);navigate(location.hash.slice(1)||"dashboard");}) // Applicatie starten.
+.catch(error=>{status.textContent="Gegevens laden mislukt: "+error.message;}); // Foutmelding tonen.
+
+// ======================= ACTIVITY DATA =======================
+function renderActivity() { // Activiteitskalender openen.
+const playerId=1451014; // Buddy00: beschikbare historische gegevens.
+const history=data.player_history.filter(row=>Number(row.player_id)===playerId); // Metingen selecteren.
+const daily=new Map(); // Dagmetingen verzamelen.
+history.forEach(row=>{const key=row.date.slice(0,10);const item=daily.get(key)||{};const old=item[row.metric];if(!old||row.sequence>old.sequence)item[row.metric]=row;daily.set(key,item);}); // Laatste geregistreerde meting per datum en statistiek.
+const dates=[...daily.keys()].sort(); // Beschikbare datums sorteren.
+if(!dates.length){content.append(el("p","","Geen historische gegevens beschikbaar."));return;} // Ontbrekende historie afhandelen.
+const months=[...new Set(dates.map(date=>date.slice(0,7)))]; // Beschikbare maanden bepalen.
+const last=daily.get(dates.at(-1)); // Laatste meting bepalen.
+const first=daily.get(dates[0]); // Eerste meting bepalen.
+const grid=el("div","metrics"); // Profielstatistieken.
+grid.append(metric("Punten",last.points?.value),metric("Gevechten",last.battles?.value),metric("Puntengroei in meetperiode",last.points&&first.points?last.points.value-first.points.value:null),metric("Gevechtengroei in meetperiode",last.battles&&first.battles?last.battles.value-first.battles.value:null)); // Metingen weergeven.
+const heading=panel("Buddy00"); // Spelersprofiel.
+heading.append(el("p","muted","Meetperiode: "+dateFmt(dates[0])+" tot "+dateFmt(dates.at(-1)))); // Beschikbare historie.
+content.append(heading,grid); // Profiel toevoegen.
+
+// ======================= CALENDAR CONTROLS =======================
+const box=panel("Activiteitskalender"); // Kalenderpaneel.
+const toolbar=el("div","toolbar"); // Maandkeuze.
+const monthSelect=el("select"); // Selectievak.
+monthSelect.setAttribute("aria-label","Kalendermaand"); // Toegankelijk label.
+months.forEach(month=>{const option=el("option","",new Date(month+"-01T00:00:00Z").toLocaleDateString("nl-NL",{month:"long",year:"numeric",timeZone:"UTC"}));option.value=month;monthSelect.append(option);}); // Maanden toevoegen.
+monthSelect.value=months.at(-1); // Recentste maand openen.
+toolbar.append(monthSelect); // Maandkeuze toevoegen.
+const calendar=el("div","calendar"); // Kalendergrid.
+const summary=el("p","muted"); // Maandoverzicht.
+const details=el("p","muted","Selecteer een dag voor de gemeten verandering."); // Dagdetails.
+details.setAttribute("aria-live","polite"); // Toegankelijke detailmelding.
+const legend=el("p","muted","Groen: meer gevechten | Oranje: alleen puntengroei | Grijs: geen gemeten groei | Gestippeld: geen vergelijkbare gegevens."); // Legenda.
+box.append(toolbar,calendar,summary,details,legend); // Kalenderpaneel samenstellen.
+content.append(box); // Kalender tonen.
+
+// ======================= CALENDAR CALCULATION =======================
+function drawCalendar() { // Maandkalender vernieuwen.
+calendar.replaceChildren(); // Vorige maand verwijderen.
+const month=monthSelect.value; // Geselecteerde maand.
+const start=new Date(month+"-01T00:00:00Z"); // Eerste dag.
+const days=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,0)).getUTCDate(); // Aantal dagen.
+const offset=(start.getUTCDay()+6)%7; // Week begint op maandag.
+const totals={fight:0,growth:0,unchanged:0,unknown:0}; // Dagcategorieen tellen.
+["Ma","Di","Wo","Do","Vr","Za","Zo"].forEach(day=>calendar.append(el("span","muted",day))); // Weekdaglabels.
+for(let i=0;i<offset;i++)calendar.append(el("span")); // Lege posities.
+for(let day=1;day<=days;day++) { // Alle dagen verwerken.
+const date=month+"-"+String(day).padStart(2,"0"); // ISO-datum maken.
+const previous=new Date(date+"T00:00:00Z"); // Vorige datum voorbereiden.
+previous.setUTCDate(previous.getUTCDate()-1); // Exact voorgaande kalenderdag.
+const now=daily.get(date); // Huidige metingen.
+const before=daily.get(previous.toISOString().slice(0,10)); // Voorgaande metingen.
+const points=now?.points&&before?.points?now.points.value-before.points.value:null; // Dagelijkse puntengroei.
+const battles=now?.battles&&before?.battles?now.battles.value-before.battles.value:null; // Dagelijkse gevechtsgroei.
+const type=points==null||battles==null||points<0||battles<0?"unknown":battles>0?"fight":points>0?"growth":"unchanged"; // Classificeren zonder loginactiviteit te veronderstellen.
+totals[type]++; // Dagcategorie tellen.
+const cell=el("button","day "+type,String(day)); // Klikbare kalenderdag.
+const label=dateFmt(date)+": punten "+fmt(points)+", gevechten "+fmt(battles); // Dagdetails.
+cell.title=label; // Detail bij aanwijzen.
+cell.setAttribute("aria-label",label); // Toegankelijkheidslabel.
+cell.addEventListener("click",()=>details.textContent=label); // Detalweergave bij selectie.
+calendar.append(cell); // Dag toevoegen.
+}
+summary.textContent=totals.fight+" dagen met meer gevechten, "+totals.growth+" met alleen puntengroei, "+totals.unchanged+" zonder gemeten groei, "+totals.unknown+" zonder vergelijkbare gegevens."; // Maandsamenvatting.
+details.textContent="Selecteer een dag voor de gemeten verandering."; // Selectie resetten.
+}
+monthSelect.addEventListener("change",drawCalendar); // Maand veranderen.
+drawCalendar(); // Kalender voor het eerst tekenen.
+content.append(el("p","muted","De kalender toont verschillen in geregistreerde statistieken. Dit is geen bewijs van aan- of afwezigheid in het spel.")); // Grens van interpretatie toelichten.
+}
+
+// ======================= GUILD ACTIVITY MATRIX =======================
+function renderGuildActivity() { // Activiteiten van een geselecteerd gilde tonen.
+const box=panel("Gildeactiviteit"); // Hoofdpaneel.
+const toolbar=el("div","toolbar"); // Selectiebalk.
+const guild=el("select"); // Gildeselectie.
+guild.setAttribute("aria-label","Gilde"); // Toegankelijk label.
+data.guilds.forEach(g=>{const option=el("option","",g.name);option.value=g.guild_id;guild.append(option);}); // Beschikbare gilden.
+const from=el("input"); // Begindatum.
+from.type="date"; // Datumveld.
+from.setAttribute("aria-label","Begindatum"); // Toegankelijk label.
+const to=el("input"); // Einddatum.
+to.type="date"; // Datumveld.
+to.setAttribute("aria-label","Einddatum"); // Toegankelijk label.
+to.value=data.snapshot; // Standaard einddatum.
+const startDate=new Date(data.snapshot+"T00:00:00Z"); // Peildatum bepalen.
+startDate.setUTCDate(startDate.getUTCDate()-29); // Standaard dertig dagen.
+from.value=startDate.toISOString().slice(0,10); // Begindatum instellen.
+const apply=el("button","","Tonen"); // Periode toepassen.
+toolbar.append(el("span","","Gilde"),guild,el("span","","Van"),from,el("span","","Tot"),to,apply); // Selectievelden toevoegen.
+const summary=el("p","muted"); // Samenvatting van gegevensdekking.
+const wrap=el("div","table-wrap activity-matrix"); // Horizontaal scrollbare matrix.
+const details=el("p","muted","Selecteer een dagindicator voor details."); // Dagdetails.
+details.setAttribute("aria-live","polite"); // Toegankelijke detailweergave.
+const legend=el("div","activity-legend"); // Legenda.
+[["fight","Meer gevechten"],["growth","Alleen puntengroei"],["unchanged","Geen gemeten groei"],["unknown","Geen vergelijkbare gegevens"]].forEach(([type,label])=>{const item=el("span","legend-item");item.append(el("span","activity-dot "+type),el("span","",label));legend.append(item);}); // Indicatoren toelichten.
+box.append(toolbar,summary,legend,wrap,details); // Paneel samenstellen.
+content.append(box); // Paneel tonen.
+const history=new Map(); // Historie per speler en datum.
+data.player_history.forEach(row=>{const key=String(row.player_id)+"|"+row.date.slice(0,10);const item=history.get(key)||{};const old=item[row.metric];if(!old||row.sequence>old.sequence)item[row.metric]=row;history.set(key,item);}); // Laatste meting per dag kiezen.
+
+// ======================= ACTIVITY CLASSIFICATION =======================
+function classify(playerId,date) { // Dagelijkse veranderingen bepalen.
+const previous=new Date(date+"T00:00:00Z"); // Vorige dag voorbereiden.
+previous.setUTCDate(previous.getUTCDate()-1); // Exact voorgaande dag.
+const current=history.get(String(playerId)+"|"+date); // Actuele metingen.
+const before=history.get(String(playerId)+"|"+previous.toISOString().slice(0,10)); // Voorgaande metingen.
+const points=current?.points&&before?.points?current.points.value-before.points.value:null; // Puntengroei.
+const battles=current?.battles&&before?.battles?current.battles.value-before.battles.value:null; // Gevechtsgroei.
+const type=points==null||battles==null||points<0||battles<0?"unknown":battles>0?"fight":points>0?"growth":"unchanged"; // Dagindicator bepalen.
+return {type,points,battles}; // Resultaat retourneren.
+}
+
+// ======================= MATRIX RENDERING =======================
+function draw() { // Geselecteerd gilde en periode weergeven.
+wrap.replaceChildren(); // Vorige tabel verwijderen.
+details.textContent="Selecteer een dagindicator voor details."; // Dagdetails resetten.
+const first=new Date(from.value+"T00:00:00Z"); // Beginnende datum.
+const last=new Date(to.value+"T00:00:00Z"); // Einddatum.
+const length=Math.round((last-first)/86400000)+1; // Aantal kalenderdagen.
+if(!Number.isFinite(length)||length<1||length>92){summary.textContent="Kies een geldige periode van maximaal 92 dagen.";return;} // Periode valideren.
+const dates=Array.from({length},(_,i)=>new Date(first.getTime()+i*86400000).toISOString().slice(0,10)); // Kalenderdagen opbouwen.
+const members=data.guild_members.filter(p=>String(p.guild_id)===guild.value).sort((a,b)=>a.name.localeCompare(b.name,"nl")); // Leden alfabetisch selecteren.
+const table=el("table","activity-table"); // Activiteitentabel.
+const thead=el("thead"); // Tabelkop.
+const head=el("tr"); // Kopregel.
+head.append(el("th","member-name","Gildelid")); // Vaste naamkolom.
+dates.forEach(date=>{const th=el("th","activity-date",date.slice(8,10)+"/"+date.slice(5,7));th.title=dateFmt(date);head.append(th);}); // Een kolom per dag.
+thead.append(head); // Kopregel toevoegen.
+const tbody=el("tbody"); // Tabelinhoud.
+let covered=0; // Leden met vergelijkbare metingen tellen.
+members.forEach(member=>{ // Elke speler verwerken.
+const tr=el("tr"); // Spelersrij.
+tr.append(el("th","member-name",member.name)); // Spelersnaam.
+let hasData=false; // Gegevensdekking per lid.
+dates.forEach(date=>{ // Elke kalenderdag verwerken.
+const result=classify(member.player_id,date); // Dagstatus bepalen.
+if(result.type!=="unknown")hasData=true; // Vergelijkbare gegevens vaststellen.
+const td=el("td","activity-cell"); // Kalendercel.
+const dot=el("button","activity-dot "+result.type); // Gekleurde indicator.
+const label=member.name+" | "+dateFmt(date)+" | Punten: "+fmt(result.points)+" | Gevechten: "+fmt(result.battles); // Dagdetails opbouwen.
+dot.title=label; // Tooltip.
+dot.setAttribute("aria-label",label); // Toegankelijk label.
+dot.addEventListener("click",()=>details.textContent=label); // Details bij selectie.
+td.append(dot); // Indicator toevoegen.
+tr.append(td); // Kalendercel toevoegen.
+}); // Einde kalenderdagen.
+if(hasData)covered++; // Gildelid met historie tellen.
+tbody.append(tr); // Spelersrij toevoegen.
+}); // Einde gildeleden.
+table.append(thead,tbody); // Tabel samenstellen.
+wrap.append(table); // Activiteitenmatrix tonen.
+summary.textContent=members.length+" geregistreerde leden | "+length+" dagen | "+covered+" leden met vergelijkbare gegevens in deze periode. Ledenlijst volgens de beschikbare peildatum. Unity Academy heeft voorlopig slechts gedeeltelijke gegevens."; // Gegevensdekking tonen.
+}
+apply.addEventListener("click",draw); // Gekozen periode toepassen.
+guild.addEventListener("change",draw); // Ander gilde selecteren.
+draw(); // Eerste activiteitenmatrix tonen.
+}
+
+
+// ======================= DEMONSTRATION DATA =======================
+function prepareDemoData(result) { // Beschikbare demonstratiegegevens voorbereiden.
+if(!result.guilds.some(g=>Number(g.guild_id)===14575))result.guilds.push({guild_id:14575,name:"Unity Academy",rank:null,prestige:null,level:null,members_count:null,points:null}); // Academy toevoegen zonder fictieve statistieken.
+if(!result.guild_members.some(p=>Number(p.guild_id)===14575))result.guild_members.push(...result.players.filter(p=>Number(p.guild_id)===14575).map(p=>({...p,guild_id:14575}))); // Bekende Academy-leden uit de spelersranglijst toevoegen.
+return result; // Uitgebreide demonstratiegegevens retourneren.
+}
+
+// ======================= GUILD MEMBER SELECTION =======================
+function renderGuildMembers() { // Ledenlijst per gilde openen.
+const controls=panel("Selecteer gilde"); // Selectiepaneel aanmaken.
+const toolbar=el("div","toolbar"); // Selectiebalk aanmaken.
+const select=el("select"); // Gildeselectie aanmaken.
+select.setAttribute("aria-label","Gilde"); // Toegankelijk label toevoegen.
+data.guilds.forEach(g=>{const option=el("option","",g.name);option.value=g.guild_id;select.append(option);}); // Beschikbare gildes toevoegen.
+const note=el("p","muted"); // Melding over gegevensdekking.
+toolbar.append(select); // Selectievak in de balk plaatsen.
+controls.append(toolbar,note); // Selectiepaneel samenstellen.
+content.append(controls); // Selectiepaneel tonen.
+let currentTable=null; // Huidige tabel onthouden.
+function drawMembers() { // Ledenlijst vernieuwen.
+if(currentTable)currentTable.remove(); // Vorige tabel verwijderen.
+const guild=data.guilds.find(g=>String(g.guild_id)===select.value); // Geselecteerd gilde bepalen.
+const members=data.guild_members.filter(p=>String(p.guild_id)===select.value); // Bijbehorende leden selecteren.
+note.textContent=members.length+" geregistreerde leden. "+(select.value==="14575"?"Gedeeltelijke ledenlijst uit de beschikbare ranglijst.":"Ledenlijst volgens de beschikbare peildatum."); // Gegevensdekking vermelden.
+renderTable(members,[textCol("name","Speler"),textCol("era","Tijdperk"),numCol("points","Punten"),numCol("battles","Gevechten")],["name","era"],guild?.name||"Gildeleden"); // Doorzoekbare ledenlijst tonen.
+currentTable=content.lastElementChild; // Nieuwe tabel onthouden.
+}
+select.addEventListener("change",drawMembers); // Ledenlijst bij gildewijziging vernieuwen.
+drawMembers(); // Eerste ledenlijst tonen.
+}

@@ -1,0 +1,55 @@
+﻿<!DOCTYPE html>
+<html lang="nl">
+<!-- ======================= DOCUMENT HEAD ======================= -->
+<head>
+<meta charset="UTF-8"> <!-- Unicode ondersteunen. -->
+<meta name="viewport" content="width=device-width, initial-scale=1"> <!-- Mobiele weergave ondersteunen. -->
+<title>FOE-Data by Vorilo</title> <!-- Browsertitel. -->
+<link rel="stylesheet" href="assets/css/style.css"> <!-- Centrale stylesheet. -->
+<script src="assets/js/app.js" defer></script> <!-- Applicatielogica laden. -->
+<link rel="stylesheet" href="assets/css/BottomBar.css"></head>
+<body>
+<!-- ======================= NAVIGATION ======================= -->
+<aside class="sidebar">
+<a class="brand" href="#dashboard"><img src="assets/images/Logo.png" alt="FOE-Data" width="170" style="display:block;max-width:100%;height:auto;margin:auto;"></a> <!-- Productnaam. -->
+<nav class="navigation" aria-label="Hoofdnavigatie">
+<button class="nav-button active" data-view="dashboard">Dashboard</button> <!-- Wereldstatistieken. -->
+<button class="nav-button" data-view="players">Spelers</button> <!-- Spelersranglijst. -->
+<button class="nav-button" data-view="guilds">Gilden</button> <!-- Gildeoverzicht. -->
+<button class="nav-button" data-view="members">Gildeleden</button> <!-- Ledenstatistieken. -->
+<button class="nav-button" data-view="activity">Activiteit</button> <!-- Historische statistieken. -->
+<button class="nav-button" data-view="changes">Gildewissels</button> <!-- Lidmaatschapswijzigingen. -->
+</nav>
+<div class="sidebar-footer">Versie 0.1</div> <!-- Applicatieversie. -->
+</aside>
+<!-- ======================= MAIN CONTENT ======================= -->
+<main class="main">
+<header class="topbar">
+<div><span class="world-label">Nederland</span><h1>Brisgard</h1></div> <!-- Geselecteerde wereld. -->
+<div id="snapshot" class="snapshot">Gegevens laden...</div> <!-- Datum van brongegevens. -->
+</header>
+<section class="view-header">
+<h2 id="view-title">Dashboard</h2> <!-- Titel van actieve pagina. -->
+<p id="view-description">Statistieken van Brisgard</p> <!-- Context van actieve pagina. -->
+</section>
+<div id="status" role="status" aria-live="polite"></div> <!-- Meldingen en laadstatus. -->
+<section id="content" aria-label="Statistieken"></section> <!-- Dynamische pagina-inhoud. -->
+<p class="footer">Bronnen: Forge of Empires en ForgeDB.</p>
+<!-- ======================= VORILO BOTTOM BAR ======================= -->
+<footer class="bottombar">
+<div class="bottombar-content">
+<div class="bottom-left"><img class="vorilo-logo" src="assets/images/V-logo.png" alt="Vorilo"><span>&copy; 2026 Vorilo</span></div> <!-- Copyright. -->
+<div class="bottom-center">
+<a href="docs/privacy.html">Privacy</a> &middot;
+<a href="docs/disclaimer.html">Disclaimer</a> &middot;
+<a href="docs/terms.html">Gebruiksvoorwaarden</a>
+</div> <!-- Informatieve en juridische links. -->
+<div class="bottom-right">FOE-Data v0.1</div> <!-- Productversie. -->
+</div>
+</footer> <!-- Bronvermelding. -->
+</main>
+</body>
+</html>
+
+
+

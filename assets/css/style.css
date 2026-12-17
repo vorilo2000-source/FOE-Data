@@ -1,0 +1,130 @@
+﻿/* ======================= DESIGN VARIABLES ======================= */
+:root {
+--background: #f3f5f8; /* Algemene achtergrond. */
+--surface: #ffffff; /* Achtergrond van kaarten. */
+--sidebar: #192534; /* Donkere navigatie. */
+--accent: #e87928; /* Vorilo accentkleur. */
+--text: #202b38; /* Hoofdtekst. */
+--muted: #64748b; /* Secundaire tekst. */
+--border: #e2e8f0; /* Randen en scheidingslijnen. */
+--positive: #16834b; /* Positieve veranderingen. */
+--negative: #bc3838; /* Negatieve veranderingen. */
+}
+* { box-sizing: border-box; } /* Consistente elementafmetingen. */
+body { margin: 0; background: var(--background); color: var(--text); font: 15px/1.5 system-ui, sans-serif; } /* Basisopmaak. */
+button, input, select { font: inherit; } /* Consistente bediening. */
+button { cursor: pointer; } /* Interactieve bediening. */
+/* ======================= SIDEBAR ======================= */
+.sidebar { position: fixed; inset: 0 auto 0 0; width: 235px; display: flex; flex-direction: column; padding: 28px 18px; background: var(--sidebar); color: white; } /* Vaste desktopnavigatie. */
+.brand { display: block; padding: 0 14px 30px; text-decoration: none; color: white; font-size: 30px; font-weight: 750; } /* Productnaam. */
+.brand span { color: var(--accent); } /* Merkkleur. */
+.brand small { display: block; font-size: 12px; font-weight: 400; color: #b7c4d2; letter-spacing: 1px; } /* Maker. */
+.navigation { display: grid; gap: 5px; } /* Navigatie-items verdelen. */
+.nav-button { padding: 12px 14px; border: 0; border-radius: 6px; background: transparent; color: #cbd5e1; text-align: left; } /* Navigatieknoppen. */
+.nav-button:hover, .nav-button.active { background: #304050; color: white; } /* Hover en actieve pagina. */
+.nav-button.active { box-shadow: inset 3px 0 var(--accent); } /* Actieve selectie markeren. */
+.sidebar-footer { margin-top: auto; padding: 14px; color: #b7c4d2; font-size: 12px; } /* Versie onderaan. */
+/* ======================= CONTENT AREA ======================= */
+.main { margin-left: 235px; padding: 30px clamp(18px, 3vw, 48px); max-width: 1800px; } /* Hoofdgedeelte. */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 24px; border-bottom: 1px solid var(--border); } /* Wereldheader. */
+.world-label { color: var(--muted); font-size: 13px; } /* Regio. */
+h1, h2, h3, p { margin: 0; } /* Standaardmarges verwijderen. */
+h1 { font-size: 32px; line-height: 1.2; } /* Wereldnaam. */
+h2 { font-size: 24px; } /* Paginatitel. */
+h3 { font-size: 17px; } /* Kaarttitel. */
+.snapshot { color: var(--muted); font-size: 13px; text-align: right; } /* Importdatum. */
+.view-header { margin: 28px 0 20px; } /* Paginakop. */
+.view-header p { color: var(--muted); margin-top: 5px; } /* Paginacontext. */
+#status:not(:empty) { padding: 12px 16px; margin-bottom: 16px; border-left: 3px solid var(--accent); background: #fff3e8; } /* Statusmelding. */
+/* ======================= STATISTICS ======================= */
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 16px; margin-bottom: 22px; } /* Statistiekkaarten. */
+.metric, .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; } /* Kaartopmaak. */
+.metric-label { color: var(--muted); font-size: 13px; } /* Statistieklabel. */
+.metric-value { display: block; font-size: clamp(22px, 2.4vw, 32px); font-weight: 700; font-variant-numeric: tabular-nums; } /* Waarde. */
+.panel { margin-bottom: 18px; } /* Inhoudspaneel. */
+.panel h3 { margin-bottom: 15px; } /* Ruimte onder kaarttitel. */
+.positive { color: var(--positive); } /* Groei. */
+.negative { color: var(--negative); } /* Afname. */
+.muted { color: var(--muted); } /* Ondersteunende tekst. */
+/* ======================= DATA TABLES ======================= */
+.toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; } /* Zoek- en filterbalk. */
+.toolbar input, .toolbar select { border: 1px solid var(--border); padding: 10px 12px; background: white; border-radius: 6px; color: var(--text); } /* Zoek- en selectievakken. */
+.toolbar input { min-width: 200px; flex: 1; } /* Flexibel zoekveld. */
+.table-wrap { overflow-x: auto; } /* Horizontaal scrollen indien nodig. */
+table { width: 100%; border-collapse: collapse; white-space: nowrap; font-variant-numeric: tabular-nums; } /* Tabellen. */
+th, td { padding: 11px 12px; border-bottom: 1px solid var(--border); text-align: left; } /* Tabelcellen. */
+th { background: #f7f9fc; font-size: 12px; color: var(--muted); } /* Kolomkoppen. */
+tbody tr:hover { background: #fff6ed; } /* Rijmarkering. */
+.num { text-align: right; } /* Numerieke kolommen. */
+.pager { display: flex; align-items: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; } /* Paginering. */
+.pager button { border: 1px solid var(--border); background: white; border-radius: 5px; padding: 8px 14px; } /* Paginaknoppen. */
+.pager button:disabled { opacity: .4; cursor: default; } /* Niet beschikbare pagina's. */
+/* ======================= ACTIVITY CALENDAR ======================= */
+.calendar { display: grid; grid-template-columns: repeat(7, minmax(22px, 1fr)); gap: 4px; max-width: 420px; } /* Kalenderweergave. */
+.day { aspect-ratio: 1; display: grid; place-items: center; border-radius: 4px; font-size: 11px; background: #e4e9ef; } /* Kalenderdag. */
+.day.fight { background: #17834b; color: white; } /* Toegenomen gevechten. */
+.day.growth { background: #e87928; color: white; } /* Alleen puntengroei. */
+.day.unknown { background: transparent; border: 1px dashed #cbd5e1; } /* Geen vergelijkbare meting. */
+.footer { margin-top: 28px; color: var(--muted); font-size: 12px; } /* Bronvermelding. */
+/* ======================= RESPONSIVE LAYOUT ======================= */
+@media (max-width: 850px) {
+.sidebar { position: static; width: 100%; padding: 14px 18px; } /* Navigatie bovenaan. */
+.brand { padding: 0 0 12px; font-size: 24px; } /* Compact merk. */
+.navigation { display: flex; overflow-x: auto; } /* Horizontaal scrollbare navigatie. */
+.nav-button { white-space: nowrap; } /* Knoppen op een regel. */
+.sidebar-footer { display: none; } /* Extra ruimte besparen. */
+.main { margin-left: 0; padding: 20px; } /* Volledige schermbreedte. */
+}
+@media (max-width: 480px) {
+.main { padding: 14px; } /* Kleinere schermmarges. */
+.topbar { align-items: flex-start; } /* Compacte koptekst. */
+.metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } /* Twee statistiekkaarten naast elkaar. */
+.metric, .panel { padding: 14px; } /* Compacte kaarten. */
+}
+
+/* ======================= VORILO DARK THEME ======================= */
+:root {
+color-scheme: dark; /* Donkere systeemelementen. */
+--background: #13171d; /* Antraciet achtergrond. */
+--surface: #1d242d; /* Donkere statistiekpanelen. */
+--sidebar: #10141a; /* Donkere navigatie. */
+--accent: #ef852e; /* Vorilo oranje. */
+--text: #e8ecf1; /* Lichte hoofdtekst. */
+--muted: #9daaba; /* Secundaire tekst. */
+--border: #303b48; /* Subtiele randen. */
+--positive: #50cf87; /* Groene groei-indicator. */
+--negative: #f37474; /* Rode afname-indicator. */
+}
+.sidebar { border-right: 1px solid var(--border); } /* Scheiding navigatie. */
+.nav-button:hover, .nav-button.active { background: #29323e; } /* Actief menu. */
+.metric, .panel { box-shadow: 0 3px 12px #00000018; } /* Subtiele diepte. */
+.metric-value { color: var(--accent); } /* Oranje statistiekwaarden. */
+#status:not(:empty) { background: #2b241d; color: #e9c29f; } /* Donkere statusmelding. */
+.toolbar input, .toolbar select { background: #141a22; color: var(--text); } /* Donkere invoervelden. */
+th { background: #171d25; color: #b4bfcc; } /* Donkere tabelkop. */
+tbody tr:nth-child(even) { background: #ffffff03; } /* Subtiel afwisselende rijen. */
+tbody tr:hover { background: #33291f; } /* Oranje rijaccent. */
+.pager button { background: #29323e; color: var(--text); } /* Donkere paginering. */
+.day { background: #35404d; color: var(--text); border: 0; } /* Kalenderdagen. */
+.day.fight { background: #167445; color: white; } /* Gevechtsgroei. */
+.day.growth { background: #c76b24; color: white; } /* Puntengroei. */
+.day.unknown { background: transparent; border: 1px dashed #46515f; } /* Onbekende activiteit. */
+button:focus-visible, input:focus-visible, select:focus-visible, th:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; } /* Zichtbare toetsenbordfocus. */
+
+/* ======================= GUILD ACTIVITY MATRIX ======================= */
+.activity-matrix { max-height:65vh; overflow:auto; margin:16px 0; } /* Horizontaal en verticaal scrollen. */
+.activity-table { width:max-content; min-width:100%; border-collapse:separate; border-spacing:0; } /* Compacte kalenderkolommen. */
+.activity-table th, .activity-table td { padding:5px 7px; } /* Compacte rijen. */
+.activity-table thead th { position:sticky; top:0; z-index:2; background:#141a22; } /* Vaste datumkop. */
+.activity-table .member-name { position:sticky; left:0; min-width:160px; max-width:220px; background:var(--surface); z-index:1; color:var(--text); font-weight:500; text-align:left; } /* Vaste namen tijdens scrollen. */
+.activity-table thead .member-name { z-index:3; background:#141a22; } /* Vaste eerste kolomkop. */
+.activity-date { font-size:11px; text-align:center; min-width:33px; } /* Datumkolom. */
+.activity-cell { text-align:center; } /* Indicator centreren. */
+.activity-dot { width:13px; height:13px; padding:0; border:0; border-radius:50%; display:inline-block; vertical-align:middle; } /* Ronde dagindicator. */
+.activity-dot.fight { background:#36b877; } /* Groen: gevechtsgroei. */
+.activity-dot.growth { background:#ef852e; } /* Oranje: alleen puntengroei. */
+.activity-dot.unchanged { background:#65758a; } /* Grijs: geen gemeten groei. */
+.activity-dot.unknown { background:transparent; border:1px solid #46515f; } /* Leeg: geen gegevens. */
+.activity-legend { display:flex; flex-wrap:wrap; gap:14px; margin:12px 0; font-size:12px; color:var(--muted); } /* Legenda. */
+.legend-item { display:flex; align-items:center; gap:6px; } /* Indicator en betekenis. */
+.toolbar button { background:var(--accent); color:#13171d; border:0; padding:10px 16px; border-radius:6px; } /* Periode toepassen. */
