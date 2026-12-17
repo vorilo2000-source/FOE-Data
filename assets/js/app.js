@@ -87,13 +87,13 @@ const playerCols=[numCol("rank","Positie"),textCol("name","Speler"),textCol("gui
 function renderDashboard() { // Wereldstatistieken tonen.
 const w=data.dashboard.worldStatistics; // Wereldgegevens selecteren.
 const grid=el("div","metrics"); // Kaartenraster.
-grid.append(metric("Spelers boven 5.000 punten",w.playersAbove5kpts),metric("Actieve spelers",w.activePlayersCount),metric("Actieve vechters",w.activeFightersCount),metric("Unity-leden",data.guild_members.filter(p=>Number(p.guild_id)===25025).length),metric("Unity Academy - bekende leden",data.guild_members.filter(p=>Number(p.guild_id)===14575).length)); // Kernstatistieken.
+grid.append(metric("Spelers boven 5.000 punten",w.playersAbove5kpts),metric("Actieve spelers",w.activePlayersCount),metric("Actieve vechters",w.activeFightersCount),metric("Unity-leden",data.guild_members.filter(p=>Number(p.guild_id)===25025).length),metric("Unity Academy-leden",data.guild_members.filter(p=>Number(p.guild_id)===14575).length)); // Kernstatistieken.
 content.append(grid); // Statistieken tonen.
 renderTable(data.players.slice(0,10),[numCol("rank","Positie"),textCol("name","Speler"),textCol("guild_name","Gilde"),numCol("points","Punten"),numCol("battles","Gevechten")],["name","guild_name"],"Top 10 spelers"); // Ranglijst tonen.
 }
 
 // ======================= NAVIGATION =======================
-const descriptions={dashboard:"Wereldstatistieken",players:"Geimporteerde spelersranglijst",guilds:"Beschikbare gildestatistieken",members:"Leden per geselecteerd gilde",activity:"Historische punten- en gevechtsontwikkeling",changes:"Geregistreerde gildewissels"}; // Paginabeschrijvingen.
+const descriptions={dashboard:"Wereldstatistieken",players:"Geimporteerde spelersranglijst",guilds:"ScoreDB-gildestatistieken, aangevuld met beschikbare ForgeDB-gegevens",members:"Leden per geselecteerd gilde",activity:"Historische punten- en gevechtsontwikkeling",changes:"Geregistreerde gildewissels"}; // Paginabeschrijvingen.
 function navigate(view) { // Geselecteerde pagina openen.
 if(!data)return; // Wachten op gegevens.
 const button=document.querySelector('[data-view="'+view+'"]'); // Navigatieknop zoeken.
@@ -200,8 +200,8 @@ from.setAttribute("aria-label","Begindatum"); // Toegankelijk label.
 const to=el("input"); // Einddatum.
 to.type="date"; // Datumveld.
 to.setAttribute("aria-label","Einddatum"); // Toegankelijk label.
-to.value=data.snapshot; // Standaard einddatum.
-const startDate=new Date(data.snapshot+"T00:00:00Z"); // Peildatum bepalen.
+to.value=data.scoredb_snapshot||data.snapshot; // Standaard einddatum.
+const startDate=new Date((data.scoredb_snapshot||data.snapshot)+"T00:00:00Z"); // Peildatum bepalen.
 startDate.setUTCDate(startDate.getUTCDate()-29); // Standaard dertig dagen.
 from.value=startDate.toISOString().slice(0,10); // Begindatum instellen.
 const apply=el("button","","Tonen"); // Periode toepassen.
@@ -215,7 +215,7 @@ const legend=el("div","activity-legend"); // Legenda.
 box.append(toolbar,summary,legend,wrap,details); // Paneel samenstellen.
 content.append(box); // Paneel tonen.
 const history=new Map(); // Historie per speler en datum.
-data.player_history.forEach(row=>{const key=String(row.player_id)+"|"+row.date.slice(0,10);const item=history.get(key)||{};const old=item[row.metric];if(!old||row.sequence>old.sequence)item[row.metric]=row;history.set(key,item);}); // Laatste meting per dag kiezen.
+(data.scoredb_history||[]).forEach(row=>{const key=String(row.player_id)+"|"+row.date.slice(0,10);history.set(key,{points:row.points==null?null:{value:row.points},battles:row.battles==null?null:{value:row.battles}});}); // Laatste meting per dag kiezen.
 
 // ======================= ACTIVITY CLASSIFICATION =======================
 function classify(playerId,date) { // Dagelijkse veranderingen bepalen.
@@ -268,7 +268,7 @@ tbody.append(tr); // Spelersrij toevoegen.
 }); // Einde gildeleden.
 table.append(thead,tbody); // Tabel samenstellen.
 wrap.append(table); // Activiteitenmatrix tonen.
-summary.textContent=members.length+" geregistreerde leden | "+length+" dagen | "+covered+" leden met vergelijkbare gegevens in deze periode. Ledenlijst volgens de beschikbare peildatum. Unity Academy heeft voorlopig slechts gedeeltelijke gegevens."; // Gegevensdekking tonen.
+summary.textContent=members.length+" geregistreerde leden | "+length+" dagen | "+covered+" leden met vergelijkbare gegevens in deze periode. Bron: ScoreDB. Alleen opeenvolgende dagen met vergelijkbare metingen worden geclassificeerd."; // Gegevensdekking tonen.
 }
 apply.addEventListener("click",draw); // Gekozen periode toepassen.
 guild.addEventListener("change",draw); // Ander gilde selecteren.
@@ -277,10 +277,14 @@ draw(); // Eerste activiteitenmatrix tonen.
 
 
 // ======================= DEMONSTRATION DATA =======================
-function prepareDemoData(result) { // Beschikbare demonstratiegegevens voorbereiden.
-if(!result.guilds.some(g=>Number(g.guild_id)===14575))result.guilds.push({guild_id:14575,name:"Unity Academy",rank:null,prestige:null,level:null,members_count:null,points:null}); // Academy toevoegen zonder fictieve statistieken.
-if(!result.guild_members.some(p=>Number(p.guild_id)===14575))result.guild_members.push(...result.players.filter(p=>Number(p.guild_id)===14575).map(p=>({...p,guild_id:14575}))); // Bekende Academy-leden uit de spelersranglijst toevoegen.
-return result; // Uitgebreide demonstratiegegevens retourneren.
+function prepareDemoData(result) { // Gevalideerde ScoreDB-gegevens verwerken.
+const originalMembers=result.guild_members; // Oorspronkelijke spelersgegevens bewaren.
+const originalGuilds=result.guilds; // Oorspronkelijke gildestatistieken bewaren.
+const latest=new Map(); // Recentste beschikbare meting per speler verzamelen.
+(result.scoredb_history||[]).forEach(r=>{const old=latest.get(Number(r.player_id));if(r.points!=null&&r.battles!=null&&(!old||r.date>old.date))latest.set(Number(r.player_id),r);}); // Laatste volledige punten- en gevechtsmeting bepalen.
+result.guilds=(result.scoredb_guilds||[]).map(g=>{const base=originalGuilds.find(x=>Number(x.guild_id)===Number(g.guild_id));return {...g,level:base?.snapshot===g.snapshot?base.level:null,points:base?.snapshot===g.snapshot?base.points:null};}); // Gildestatistieken samenstellen met behoud van ontbrekende waarden.
+result.guild_members=(result.scoredb_members||[]).map(m=>{const old=originalMembers.find(p=>Number(p.player_id)===Number(m.player_id));const ranked=result.players.find(p=>Number(p.player_id)===Number(m.player_id));const sample=latest.get(Number(m.player_id));return {...m,era:old?.era??ranked?.era??null,points:sample?.points??null,battles:sample?.battles??null,measurement_date:sample?.date??null};}); // Volledige beschikbare ledenlijsten met gedateerde metingen opbouwen.
+return result; // Websitegegevens retourneren.
 }
 
 // ======================= GUILD MEMBER SELECTION =======================
@@ -299,8 +303,8 @@ function drawMembers() { // Ledenlijst vernieuwen.
 if(currentTable)currentTable.remove(); // Vorige tabel verwijderen.
 const guild=data.guilds.find(g=>String(g.guild_id)===select.value); // Geselecteerd gilde bepalen.
 const members=data.guild_members.filter(p=>String(p.guild_id)===select.value); // Bijbehorende leden selecteren.
-note.textContent=members.length+" geregistreerde leden. "+(select.value==="14575"?"Gedeeltelijke ledenlijst uit de beschikbare ranglijst.":"Ledenlijst volgens de beschikbare peildatum."); // Gegevensdekking vermelden.
-renderTable(members,[textCol("name","Speler"),textCol("era","Tijdperk"),numCol("points","Punten"),numCol("battles","Gevechten")],["name","era"],guild?.name||"Gildeleden"); // Doorzoekbare ledenlijst tonen.
+note.textContent=members.length+" geregistreerde leden. "+"Bron: ScoreDB. Punten en gevechten volgens de laatste beschikbare meting."; // Gegevensdekking vermelden.
+renderTable(members,[textCol("name","Speler"),textCol("era","Tijdperk"),numCol("points","Punten"),numCol("battles","Gevechten"),{key:"measurement_date",label:"Meetdatum",format:dateFmt}],["name","era"],guild?.name||"Gildeleden"); // Doorzoekbare ledenlijst tonen.
 currentTable=content.lastElementChild; // Nieuwe tabel onthouden.
 }
 select.addEventListener("change",drawMembers); // Ledenlijst bij gildewijziging vernieuwen.
