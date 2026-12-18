@@ -85,9 +85,13 @@ const playerCols=[numCol("rank","Positie"),textCol("name","Speler"),textCol("gui
 
 // ======================= DASHBOARD =======================
 function renderDashboard() { // Wereldstatistieken tonen.
-const w=data.dashboard.worldStatistics; // Wereldgegevens selecteren.
+const w=data.player_capture?.statistics??data.dashboard.worldStatistics; // Eigen wereldstatistieken gebruiken indien beschikbaar.
 const grid=el("div","metrics"); // Kaartenraster.
-grid.append(metric("Spelers boven 5.000 punten",w.playersAbove5kpts),metric("Actieve spelers",w.activePlayersCount),metric("Actieve vechters",w.activeFightersCount),metric("Unity-leden",data.guild_members.filter(p=>Number(p.guild_id)===25025).length),metric("Unity Academy-leden",data.guild_members.filter(p=>Number(p.guild_id)===14575).length)); // Kernstatistieken.
+if(data.player_capture){ // Volledige eigen spelersmeting gebruiken.
+    grid.append(metric("Gerangschikte spelers",w.players_count),metric("Spelers boven 5.000 punten",w.playersAbove5kpts),metric("Actieve spelers",w.activePlayersCount),metric("Actieve vechters",w.activeFightersCount),metric("Unity – gerangschikte leden",data.players.filter(p=>Number(p.guild_id)===25025).length),metric("Unity Academy – gerangschikte leden",data.players.filter(p=>Number(p.guild_id)===14575).length)); // Alleen beschikbare metingen tonen.
+  }else{ // Historische gegevens als terugval gebruiken.
+    grid.append(metric("Spelers boven 5.000 punten",w.playersAbove5kpts),metric("Actieve spelers",w.activePlayersCount),metric("Actieve vechters",w.activeFightersCount),metric("Unity-leden",data.guild_members.filter(p=>Number(p.guild_id)===25025).length),metric("Unity Academy-leden",data.guild_members.filter(p=>Number(p.guild_id)===14575).length)); // Bestaande kaarten behouden.
+  }
 content.append(grid); // Statistieken tonen.
 renderTable(data.players.slice(0,10),[numCol("rank","Positie"),textCol("name","Speler"),textCol("guild_name","Gilde"),numCol("points","Punten"),numCol("battles","Gevechten")],["name","guild_name"],"Top 10 spelers"); // Ranglijst tonen.
 }
@@ -102,7 +106,10 @@ document.querySelectorAll(".nav-button").forEach(b=>b.classList.toggle("active",
 document.getElementById("view-title").textContent=button.textContent; // Paginatitel bijwerken.
 document.getElementById("view-description").textContent=descriptions[view]; // Omschrijving bijwerken.
 content.replaceChildren(); // Oude inhoud verwijderen.
-status.textContent="Deelgegevens – peildatum "+dateFmt(data.snapshot); // Importbeperking tonen.
+const currentPlayers=Boolean(data.player_capture)&&["dashboard","players"].includes(view); // Bron per pagina onderscheiden.
+  const snapshot=currentPlayers?data.player_capture.snapshot:(["guilds","members","activity"].includes(view)?data.scoredb_snapshot||data.snapshot:data.snapshot); // Juiste meetdatum kiezen.
+  document.getElementById("snapshot").textContent="Geïmporteerd "+dateFmt(snapshot); // Meetdatum van de huidige pagina tonen.
+  status.textContent=currentPlayers?"InnoGames – volledige nulmeting "+dateFmt(snapshot)+" | Dagelijkse groei nog onbekend":"Historische deelgegevens – peildatum "+dateFmt(snapshot); // Bronnen en beperkingen zichtbaar maken.
 if(view==="dashboard")renderDashboard(); // Dashboard.
 if(view==="players")renderTable(data.players,playerCols,["name","guild_name"],"Spelers"); // Spelers.
 if(view==="guilds")renderTable(data.guilds,[numCol("rank","Positie"),textCol("name","Gilde"),numCol("prestige","Prestige"),numCol("level","Niveau"),numCol("members_count","Leden"),numCol("points","Punten")],["name"],"Gilden"); // Gilden.
@@ -114,9 +121,20 @@ document.querySelectorAll(".nav-button").forEach(b=>b.addEventListener("click",(
 window.addEventListener("hashchange",()=>navigate(location.hash.slice(1)||"dashboard")); // Navigatiewijzigingen verwerken.
 
 // ======================= DATA LOADER =======================
-fetch("./data/foe-data.json") // Lokale JSON laden.
-.then(response=>{if(!response.ok)throw new Error("HTTP "+response.status);return response.json();}) // HTTP-resultaat controleren.
-.then(result=>{data=prepareDemoData(result);document.getElementById("snapshot").textContent="Geimporteerd "+dateFmt(data.snapshot);navigate(location.hash.slice(1)||"dashboard");}) // Applicatie starten.
+function fetchJson(path){ // JSON-bestanden met HTTP-controle ophalen.
+  return fetch(path).then(response=>{if(!response.ok)throw new Error("HTTP "+response.status);return response.json();}); // Alleen geldige antwoorden verwerken.
+}
+function validatePlayerCapture(capture){ // Eigen spelersdataset controleren.
+  if(capture.source!=="InnoGames"||capture.world!=="nl2"||capture.partial_dataset!==false||!Array.isArray(capture.players)||capture.players.length===0||capture.players.length!==capture.statistics?.players_count||capture.players.some((p,i)=>p.rank!==i+1))throw new Error("Ongeldige spelersmeting"); // Onvolledige of verkeerde datasets weigeren.
+  return capture; // Gevalideerde dataset teruggeven.
+}
+Promise.all([fetchJson("./data/foe-data.json"),fetchJson("./data/players-baseline.json").then(validatePlayerCapture).catch(error=>{console.warn("InnoGames-spelersmeting niet beschikbaar:",error.message);return null;})]) // Oude en nieuwe bronnen gescheiden laden.
+.then(([result,capture])=>{ // Beide gegevenssets verwerken.
+  data=prepareDemoData(result); // Bestaande historische gegevens behouden.
+  data.player_capture=capture; // Bronmetadata beschikbaar maken.
+  if(capture)data.players=capture.players; // Alleen de spelersranglijst vervangen.
+  navigate(location.hash.slice(1)||"dashboard"); // Applicatie starten.
+}) // Gegevensverwerking afsluiten.
 .catch(error=>{status.textContent="Gegevens laden mislukt: "+error.message;}); // Foutmelding tonen.
 
 // ======================= ACTIVITY DATA =======================
