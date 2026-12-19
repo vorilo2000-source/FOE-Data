@@ -164,3 +164,8 @@ button.activity-split { cursor:pointer; } /* Klikbare dagdetails. */
 .profile-ribbon-segment:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; } /* Focus zichtbaar houden. */
 .profile-ribbon-details, .profile-chart-detail { min-height: 2em; overflow-wrap: anywhere; font-size: 13px; margin-top: 8px; } /* Detailwaarden voor hover en tik. */
 .profile-chart { display: block; width: 100%; height: 235px; max-width: 100%; } /* Lijngrafiek aan schermbreedte aanpassen. */
+
+/* ======================= WORLD HEADER ======================= */
+.topbar .world-heading { margin: 0; font-size: clamp(18px, 2.4vw, 25px); font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; } /* Wereld en land op dezelfde regel. */
+.world-separator { color: var(--muted); } /* Subtiele scheiding tussen land en wereld. */
+@media (max-width: 480px) { .topbar { flex-wrap: wrap; } } /* Meetdatum kan op een volgende regel staan. */
