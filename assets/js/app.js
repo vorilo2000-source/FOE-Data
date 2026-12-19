@@ -227,8 +227,8 @@ const guild=el("select"); // Gildeselectie.
 guild.setAttribute("aria-label","Gilde"); // Toegankelijk label.
 const activityGuilds=(data.player_capture?buildGuildOverview(data.players).guilds:data.guilds).slice().sort((a,b)=>a.name.localeCompare(b.name,"nl")); // Alle actuele gilden alfabetisch ordenen.
 const guildSearch=el("input");guildSearch.type="search";guildSearch.placeholder="Zoek gilde...";guildSearch.setAttribute("aria-label","Zoek gilde"); // Gilden doorzoekbaar maken.
-function fillGuilds(){const previous=guild.value||"25025";const query=guildSearch.value.toLocaleLowerCase("nl-NL").trim();const matches=activityGuilds.filter(g=>g.name.toLocaleLowerCase("nl-NL").includes(query)||String(g.guild_id).includes(query));guild.replaceChildren();for(const g of matches){const option=el("option","",g.name);option.value=g.guild_id;guild.append(option);}if(matches.some(g=>String(g.guild_id)===previous))guild.value=previous;else if(matches.length)guild.value=String(matches[0].guild_id);guild.disabled=!matches.length;} // Zoekresultaten vullen en selectie behouden.
-fillGuilds(); // Unity als eerste selectie gebruiken. // Beschikbare gilden.
+function fillGuilds(){const previous=guild.value;const query=guildSearch.value.toLocaleLowerCase("nl-NL").trim();const matches=activityGuilds.filter(g=>g.name.toLocaleLowerCase("nl-NL").includes(query)||String(g.guild_id).includes(query));guild.replaceChildren();const placeholder=el("option","","Selecteer gilde...");placeholder.value="";guild.append(placeholder);for(const g of matches){const option=el("option","",g.name);option.value=g.guild_id;guild.append(option);}if(matches.some(g=>String(g.guild_id)===previous))guild.value=previous;else guild.value="";guild.disabled=!matches.length;} // Zoekresultaten vullen en selectie behouden.
+fillGuilds(); // Zonder vooraf geselecteerd gilde starten. // Beschikbare gilden.
 const from={value:""}; // Interne begindatum.
 const to={value:""}; // Interne einddatum.
 const today=new Date(); // Huidige lokale kalenderdag.
@@ -279,6 +279,7 @@ return {pointState,battleState,points,battles,pointsSource:p.source,battlesSourc
 // ======================= MATRIX RENDERING =======================
 function draw() { // Geselecteerd gilde en periode weergeven.
 wrap.replaceChildren(); // Vorige tabel verwijderen.
+if(!guild.value){summary.textContent="Selecteer een gilde.";details.textContent="";return;} // Kalender pas na een bewuste gildeselectie tonen.
 details.textContent="Selecteer een dagindicator voor details."; // Dagdetails resetten.
 const first=new Date(from.value+"T00:00:00Z"); // Beginnende datum.
 const last=new Date(to.value+"T00:00:00Z"); // Einddatum.
