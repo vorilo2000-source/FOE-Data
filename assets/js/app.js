@@ -251,7 +251,7 @@ nextWeek.disabled=endDate>=lastDay; // Niet voorbij vandaag navigeren.
 previousWeek.addEventListener("click",()=>{endDate.setUTCDate(endDate.getUTCDate()-7);updateWindow();draw();}); // Periode zeven dagen terugschuiven.
 nextWeek.addEventListener("click",()=>{endDate=new Date(Math.min(endDate.getTime()+7*86400000,lastDay.getTime()));updateWindow();draw();}); // Periode zeven dagen vooruit schuiven.
 toolbar.append(el("span","","Gilde"),guildSearch,guild,previousWeek,periodLabel,nextWeek); // Navigatie toevoegen.
-const summary=el("p","muted"); // Samenvatting van gegevensdekking.
+const summary=el("p","muted");summary.style.whiteSpace="pre-line"; // Regelovergang in de samenvatting behouden. // Samenvatting van gegevensdekking.
 const wrap=el("div","table-wrap activity-matrix"); // Horizontaal scrollbare matrix.
 const details=el("p","muted","Selecteer een dagindicator voor details."); // Dagdetails.
 details.setAttribute("aria-live","polite"); // Toegankelijke detailweergave.
@@ -315,7 +315,7 @@ tbody.append(tr); // Spelersrij toevoegen.
 }); // Einde gildeleden.
 table.append(thead,tbody); // Tabel samenstellen.
 wrap.append(table); // Activiteitenmatrix tonen.
-summary.textContent=members.length+" gerangschikte of geregistreerde leden | "+length+" dagen | "+covered+" leden met vergelijkbare gegevens in deze periode. Bron per waarde: InnoGames of ScoreDB. Links: punten. Rechts: gevechten. Iedere helft wordt afzonderlijk beoordeeld op basis van opeenvolgende dagmetingen."; // Gegevensdekking tonen.
+summary.textContent=members.length+" gerangschikte of geregistreerde leden | "+length+" dagen | "+covered+" leden met vergelijkbare gegevens in deze periode.\nLinks: punten. Rechts: gevechten. Iedere helft wordt afzonderlijk beoordeeld op basis van opeenvolgende dagmetingen."; // Gegevensdekking tonen.
 }
 updateWindow(); // Gekozen periode toepassen.
 guildSearch.addEventListener("input",()=>{fillGuilds();draw();}); // Gildezoekopdracht toepassen.
