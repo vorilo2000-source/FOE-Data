@@ -112,7 +112,7 @@ content.replaceChildren(); // Oude inhoud verwijderen.
 const currentPlayers=Boolean(data.player_capture)&&["dashboard","players","guilds","activity"].includes(view); // Bron per pagina onderscheiden.
   const snapshot=currentPlayers?data.player_capture.snapshot:(["guilds","members","activity"].includes(view)?data.scoredb_snapshot||data.snapshot:data.snapshot); // Juiste meetdatum kiezen.
   document.getElementById("snapshot").textContent="Geïmporteerd "+dateFmt(snapshot); // Meetdatum van de huidige pagina tonen.
-  status.textContent=currentPlayers?"InnoGames – volledige nulmeting "+dateFmt(snapshot)+" | Dagelijkse groei nog onbekend":"Historische deelgegevens – peildatum "+dateFmt(snapshot); // Bronnen en beperkingen zichtbaar maken.
+  status.textContent=data.player_capture?"":"Geen actuele spelersmeting beschikbaar."; // Bronnen en beperkingen zichtbaar maken.
 if(view==="dashboard")renderDashboard(); // Dashboard.
 if(view==="players")renderTable(data.players,playerCols,["name","guild_name","aliases"],"Spelers",content,"Zoek speler..."); // Spelers.
 if(view==="guilds")renderGuildOverview(); // Gecombineerd gildenoverzicht.
