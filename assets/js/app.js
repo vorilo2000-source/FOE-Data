@@ -368,7 +368,8 @@ function renderGuildOverview(){ // Gilden en leden op dezelfde pagina tonen.
  const totals=el("div","metrics"); // Gildetotalen weergeven.
  totals.append(metric("Gerangschikte leden",group.members_count),metric("Spelerspunten",group.points),metric("Bekende gevechten",group.battles),metric("Onbekende gevechtswaarden",group.missing_battles)); // Totalen en dekking tonen.
  detail.append(totals); // Gildestatistieken plaatsen.
- renderTable(group.members,[numCol("rank","Wereldrang"),textCol("name","Speler"),textCol("era","Tijdperk"),numCol("points","Punten"),numCol("battles","Gevechten"),numCol("points_change","Puntengroei"),numCol("battles_change","Gevechtsgroei")],["name","era"],group.name,detail); // Doorzoekbare ledenlijst tonen.
+ const members=group.members.slice().sort((a,b)=>a.rank-b.rank).map((player,index)=>({...player,guild_rank:index+1})); // Vaste positie binnen het gilde berekenen volgens de wereldranglijst.
+ renderTable(members,[numCol("guild_rank","Gilderang"),numCol("rank","Wereldrang"),textCol("name","Speler"),textCol("era","Tijdperk"),numCol("points","Punten"),numCol("battles","Gevechten"),numCol("points_change","Puntengroei"),numCol("battles_change","Gevechtsgroei")],["name","era"],group.name,detail); // Doorzoekbare ledenlijst tonen.
  back.focus(); // Toetsenbordfocus naar detailpagina verplaatsen.
  }
  renderTable(guilds,[{...textCol("name","Gilde"),action:openGuild},numCol("members_count","Leden"),numCol("points","Spelerspunten"),numCol("battles","Bekende gevechten"),numCol("missing_battles","Gevechten onbekend")],["name","guild_id"],"Gilden",overview); // Doorzoekbaar en sorteerbaar overzicht tonen.
