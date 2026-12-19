@@ -16,8 +16,10 @@ Independent, non-commercial Forge of Empires community statistics project.
 - Complete ranks 1-19,298; no duplicate players.
 - 1,237 missing battle values remain unknown.
 - 15,311 players above 5,000 points.
-- Dashboard and player rankings use data/players-baseline.json.
-- Historical guild, member, activity and guild-change views retain the earlier sample datasets.
+- Dashboard, player rankings and guild overview use data/players-baseline.json.
+- Guild overview and member lists are calculated from the player baseline: 2,818 guilds, 8,985 guild members and 10,313 players without a guild.
+- Historical activity and guild-change views retain the earlier sample datasets.
+- Guild totals sum known individual player statistics; they are not official guild points.
 - Daily activity from the new baseline requires a second comparable measurement.
 
 ## Architecture

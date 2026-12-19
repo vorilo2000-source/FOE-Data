@@ -1,4 +1,4 @@
-﻿/* ======================= DESIGN VARIABLES ======================= */
+/* ======================= DESIGN VARIABLES ======================= */
 :root {
 --background: #f3f5f8; /* Algemene achtergrond. */
 --surface: #ffffff; /* Achtergrond van kaarten. */
@@ -138,3 +138,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, th:focus-visibl
 .activity-half--same { background:#808080; } /* Geen verandering. */
 .activity-half--unknown { background:radial-gradient(circle,#9ca3af 0.6px,transparent 0.8px) 0 0/4px 4px; } /* Ontbrekende meting. */
 button.activity-split { cursor:pointer; } /* Klikbare dagdetails. */
+
+/* ======================= GUILD NAVIGATION ======================= */
+.guild-link { background: transparent; border: 0; color: inherit; font: inherit; padding: 0; text-align: left; text-decoration: underline; cursor: pointer; } /* Klikbare gildenaam. */
+.guild-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; } /* Zichtbare toetsenbordfocus. */
