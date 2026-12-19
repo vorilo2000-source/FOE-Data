@@ -169,3 +169,8 @@ button.activity-split { cursor:pointer; } /* Klikbare dagdetails. */
 .topbar .world-heading { margin: 0; font-size: clamp(18px, 2.4vw, 25px); font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; } /* Wereld en land op dezelfde regel. */
 .world-separator { color: var(--muted); } /* Subtiele scheiding tussen land en wereld. */
 @media (max-width: 480px) { .topbar { flex-wrap: wrap; } } /* Meetdatum kan op een volgende regel staan. */
+
+/* ======================= PAGE HEADER ======================= */
+.view-header #view-title, .view-header #view-description, .view-header .view-separator { display: inline; margin: 0; font-size: clamp(16px, 2vw, 21px); font-weight: 600; letter-spacing: 0.02em; line-height: 1.4; } /* Titel en omschrijving op dezelfde regel. */
+.view-header #view-description { color: var(--text); } /* Gelijke tekstkleur. */
+.view-header .view-separator { color: var(--muted); padding: 0 5px; } /* Subtiele scheiding. */
