@@ -18,7 +18,7 @@ Independent, non-commercial Forge of Empires community statistics project.
 - 15,311 players above 5,000 points.
 - Dashboard, player rankings and guild overview use data/players-baseline.json.
 - Guild overview and member lists are calculated from the player baseline: 2,818 guilds, 8,985 guild members and 10,313 players without a guild.
-- Historical activity and guild-change views retain the earlier sample datasets.
+- Historical activity and player-profile guild history retain the earlier sample datasets.
 - Guild totals sum known individual player statistics; they are not official guild points.
 - Daily activity from the new baseline requires a second comparable measurement.
 
@@ -47,7 +47,7 @@ Sources:
 - https://www.forgeofempires.com/
 
 ## Player profiles
-- Click player names in player, guild-member and guild-change tables.
+- Click player names in player and guild-member tables. Recorded guild changes are retained in individual player profiles.
 - Guild and observed-name history ribbons with scrollable segments and hover/tap details.
 - Daily points and battles growth shown as separate line charts with a shared period selector.
 - Growth is calculated only between consecutive daily observations from the same source.

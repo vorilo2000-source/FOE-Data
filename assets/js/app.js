@@ -97,10 +97,11 @@ renderTable(data.players.slice(0,10),[numCol("rank","Positie"),{...textCol("name
 }
 
 // ======================= NAVIGATION =======================
-const descriptions={dashboard:"Wereldstatistieken",players:"Geimporteerde spelersranglijst",guilds:"Gilden en leden op basis van de spelersranglijst",members:"Leden per geselecteerd gilde",activity:"Historische punten- en gevechtsontwikkeling",changes:"Geregistreerde gildewissels"}; // Paginabeschrijvingen.
+const descriptions={dashboard:"Wereldstatistieken",players:"Geimporteerde spelersranglijst",guilds:"Gilden en leden op basis van de spelersranglijst",members:"Leden per geselecteerd gilde",activity:"Historische punten- en gevechtsontwikkeling"}; // Paginabeschrijvingen.
 function navigate(view) { // Geselecteerde pagina openen.
 disposePlayerProfile(); // Grafiekwaarnemers bij paginawisseling opruimen.
 if(view==="members")view="guilds"; // Oude ledenlink blijft werken.
+if(view==="changes")view="players"; // Oude gildewissellink verwijst naar de spelerslijst.
 if(!data)return; // Wachten op gegevens.
 const button=document.querySelector('[data-view="'+view+'"]'); // Navigatieknop zoeken.
 if(!button)return; // Ongeldige pagina negeren.
@@ -117,7 +118,6 @@ if(view==="players")renderTable(data.players,playerCols,["name","guild_name","al
 if(view==="guilds")renderGuildOverview(); // Gecombineerd gildenoverzicht.
 // Gildeleden zijn onderdeel van het gildenoverzicht.
 if(view==="activity")renderGuildActivity(); // Activiteitskalender.
-if(view==="changes")renderTable(data.guild_changes,[{key:"change_date",label:"Datum",format:dateFmt},{...textCol("player_name","Speler"),action:openPlayerProfile},textCol("previous_guild_name","Vorig gilde"),textCol("current_guild_name","Nieuw gilde")],["player_name","previous_guild_name","current_guild_name"],"Gildewissels"); // Gildewissels.
 }
 document.querySelectorAll(".nav-button").forEach(b=>b.addEventListener("click",()=>{location.hash=b.dataset.view;})); // Navigatie via URL-fragment.
 window.addEventListener("hashchange",()=>navigate(location.hash.slice(1)||"dashboard")); // Navigatiewijzigingen verwerken.
