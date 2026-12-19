@@ -1,3 +1,5 @@
+// ======================= INNOGAMES CAPTURE HISTORY =======================
+function profileCaptures(dataset){return dataset.player_captures?.length?dataset.player_captures:dataset.player_capture?[{...dataset.player_capture,players:dataset.players}]:[];} // Alle beschikbare eigen meetdagen selecteren.
 // ======================= PLAYER HISTORY HELPERS =======================
 function profileDay(value){ // Meetdatum normaliseren.
  return typeof value==="string"&&/^\d{4}-\d{2}-\d{2}/.test(value)?value.slice(0,10):null; // Alleen bruikbare datums verwerken.
@@ -29,7 +31,7 @@ function buildPlayerIdentity(dataset,id){ // Werkelijke naam- en gildeobservatie
  for(const p of dataset.historical_players||[]){if(same(p)){const day=profileDay(p.snapshot||dataset.snapshot);if(day)events.push({day,order:1,source:"ForgeDB",person:p});}} // Oude spelersmeting behouden.
  for(const p of dataset.scoredb_members||[]){if(same(p)){const day=profileDay(p.snapshot||dataset.scoredb_snapshot);if(day)events.push({day,order:1,source:"ScoreDB",person:p});}} // Oude ledenobservatie behouden.
  for(const c of changes)events.push({day:profileDay(c.change_date),order:0,source:"ForgeDB",change:c}); // Werkelijk geregistreerde wissels toevoegen.
- if(player&&dataset.player_capture){const day=profileDay(dataset.player_capture.snapshot);if(day)events.push({day,order:2,source:"InnoGames",person:player});} // Actuele nulmeting toevoegen.
+ for(const capture of profileCaptures(dataset)){const person=capture.players.find(same);const day=profileDay(capture.snapshot);if(person&&day)events.push({day,order:2,source:"InnoGames",person});} // Alle eigen naam- en gildeobservaties toevoegen.
  events.sort((a,b)=>a.day.localeCompare(b.day)||a.order-b.order||(Number(a.change?.change_id||0)-Number(b.change?.change_id||0))); // Observaties chronologisch ordenen.
  for(const event of events){ // Iedere gedateerde observatie verwerken.
  if(event.change){ // Geregistreerde gildewissel verwerken.
@@ -59,7 +61,7 @@ function buildPlayerGrowth(dataset,id){ // Onafhankelijke dagelijkse groeicijfer
  for(const row of dataset.player_history||[]){if(same(row)&&["points","battles"].includes(row.metric))put("ForgeDB",profileDay(row.date),row.metric,row.value,row.sequence??0);} // Historische ForgeDB-metingen lezen.
  for(const row of dataset.scoredb_history||[]){if(same(row)){const day=profileDay(row.date);put("ScoreDB",day,"points",row.points);put("ScoreDB",day,"battles",row.battles);}} // Historische ScoreDB-metingen lezen.
  const player=dataset.players.find(same); // Actuele speler zoeken.
- if(player&&dataset.player_capture){const day=profileDay(dataset.player_capture.snapshot);put("InnoGames",day,"points",player.points);put("InnoGames",day,"battles",player.battles);} // Eigen nulmeting opnemen.
+ for(const capture of profileCaptures(dataset)){const person=capture.players.find(same);if(person){const day=profileDay(capture.snapshot);put("InnoGames",day,"points",person.points);put("InnoGames",day,"battles",person.battles);}} // Alle eigen dagmetingen opnemen.
  const dates=[...new Set([...observations.values()].map(r=>r.day))].sort(); // Werkelijke meetdatums ordenen.
  const growth=new Map(); // Dagelijkse groei bewaren.
  for(const day of dates){ // Alleen vergelijkbare dagmetingen gebruiken.
@@ -83,7 +85,8 @@ function makePlayerAliasIndex(dataset){ // Zoekindex voor waargenomen namen make
  for(const row of dataset.historical_players||[])add(row,row.name); // Oudere spelersnamen toevoegen.
  for(const row of dataset.scoredb_members||[])add(row,row.name); // Namen uit ledenobservaties toevoegen.
  for(const row of dataset.guild_changes||[])add(row,row.player_name); // Namen op wisseldatums toevoegen.
- return index; // Zoekindex beschikbaar maken.
+ for(const capture of profileCaptures(dataset))for(const row of capture.players)add(row,row.name); // Eerdere in eigen metingen waargenomen namen toevoegen.
+return index; // Zoekindex beschikbaar maken.
 }
 // ======================= HISTORY RIBBONS =======================
 function renderProfileRibbon(host,title,entries){ // Horizontaal historielint aanmaken.
@@ -171,7 +174,7 @@ function openPlayerProfile(row,trigger){ // Spelersprofiel openen vanuit een tab
  previous.forEach(item=>{item.node.hidden=true;}); // Vorige weergave tijdelijk verbergen.
  const profile=el("div","player-profile");content.append(profile); // Profielcontainer plaatsen.
  title.textContent=name;description.textContent="Spelersprofiel - Brisgard"; // Spelersnaam bovenaan tonen.
- status.textContent=current?"InnoGames - nulmeting "+dateFmt(data.player_capture.snapshot)+" | Historie voor zover beschikbaar":"Geen actuele spelersmeting beschikbaar; alleen bekende historische gegevens."; // Bron en beperking aangeven.
+ status.textContent=current?"InnoGames - meetdatum "+dateFmt(data.player_capture.snapshot)+" | Historie voor zover beschikbaar":"Geen actuele spelersmeting beschikbaar; alleen bekende historische gegevens."; // Bron en beperking aangeven.
  snapshot.textContent=current?"Geimporteerd "+dateFmt(data.player_capture.snapshot):"Actuele meting onbekend"; // Juiste peildatum tonen.
  const back=el("button","profile-back","Terug naar overzicht");back.type="button";profile.append(back); // Terugknop plaatsen.
  const stats=el("div","metrics guild-metrics"); // Responsieve statistiekkaarten maken.
