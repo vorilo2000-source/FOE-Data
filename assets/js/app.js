@@ -222,7 +222,7 @@ content.append(el("p","muted","De kalender toont verschillen in geregistreerde s
 // ======================= GUILD ACTIVITY MATRIX =======================
 function renderGuildActivity() { // Activiteiten van een geselecteerd gilde tonen.
 const box=panel("Gildeactiviteit"); // Hoofdpaneel.
-const toolbar=el("div","toolbar"); // Selectiebalk.
+const toolbar=el("div","toolbar activity-toolbar"); // Selectiebalk.
 const guild=el("select"); // Gildeselectie.
 guild.setAttribute("aria-label","Gilde"); // Toegankelijk label.
 const activityGuilds=(data.player_capture?buildGuildOverview(data.players).guilds:data.guilds).slice().sort((a,b)=>a.name.localeCompare(b.name,"nl")); // Alle actuele gilden alfabetisch ordenen.

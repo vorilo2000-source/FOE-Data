@@ -174,3 +174,7 @@ button.activity-split { cursor:pointer; } /* Klikbare dagdetails. */
 .view-header #view-title, .view-header #view-description, .view-header .view-separator { display: inline; margin: 0; font-size: clamp(16px, 2vw, 21px); font-weight: 600; letter-spacing: 0.02em; line-height: 1.4; } /* Titel en omschrijving op dezelfde regel. */
 .view-header #view-description { color: var(--text); } /* Gelijke tekstkleur. */
 .view-header .view-separator { color: var(--muted); padding: 0 5px; } /* Subtiele scheiding. */
+
+/* ======================= ACTIVITY SEARCH WIDTH ======================= */
+.toolbar.activity-toolbar input, .toolbar.activity-toolbar select { flex: 1 1 220px; width: 0; min-width: min(220px, 100%); max-width: 320px; box-sizing: border-box; } /* Beide velden onafhankelijk van de lengte van gildenamen dimensioneren. */
+@media (max-width: 600px) { .toolbar.activity-toolbar input, .toolbar.activity-toolbar select { flex: 1 1 100%; width: 100%; min-width: 0; max-width: none; } } /* Op kleine schermen beide velden volledig breed maken. */
