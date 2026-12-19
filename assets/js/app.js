@@ -88,9 +88,9 @@ function renderDashboard() { // Wereldstatistieken tonen.
 const w=data.player_capture?.statistics??data.dashboard.worldStatistics; // Eigen wereldstatistieken gebruiken indien beschikbaar.
 const grid=el("div","metrics"); // Kaartenraster.
 if(data.player_capture){ // Volledige eigen spelersmeting gebruiken.
-    grid.append(metric("Gerangschikte spelers",w.players_count),metric("Spelers boven 5.000 punten",w.playersAbove5kpts),metric("Actieve spelers",w.activePlayersCount),metric("Actieve vechters",w.activeFightersCount),metric("Unity – gerangschikte leden",data.players.filter(p=>Number(p.guild_id)===25025).length),metric("Unity Academy – gerangschikte leden",data.players.filter(p=>Number(p.guild_id)===14575).length)); // Alleen beschikbare metingen tonen.
+    grid.append(metric("Gerangschikte spelers",w.players_count),metric("Spelers boven 5.000 punten",w.playersAbove5kpts),metric("Actieve spelers",w.activePlayersCount),metric("Actieve vechters",w.activeFightersCount)); // Alleen beschikbare metingen tonen.
   }else{ // Historische gegevens als terugval gebruiken.
-    grid.append(metric("Spelers boven 5.000 punten",w.playersAbove5kpts),metric("Actieve spelers",w.activePlayersCount),metric("Actieve vechters",w.activeFightersCount),metric("Unity-leden",data.guild_members.filter(p=>Number(p.guild_id)===25025).length),metric("Unity Academy-leden",data.guild_members.filter(p=>Number(p.guild_id)===14575).length)); // Bestaande kaarten behouden.
+    grid.append(metric("Spelers boven 5.000 punten",w.playersAbove5kpts),metric("Actieve spelers",w.activePlayersCount),metric("Actieve vechters",w.activeFightersCount)); // Bestaande kaarten behouden.
   }
 content.append(grid); // Statistieken tonen.
 renderTable(data.players.slice(0,10),[numCol("rank","Positie"),{...textCol("name","Speler"),action:openPlayerProfile},textCol("guild_name","Gilde"),numCol("points","Punten"),numCol("battles","Gevechten")],["name","guild_name"],"Top 10 spelers"); // Ranglijst tonen.
