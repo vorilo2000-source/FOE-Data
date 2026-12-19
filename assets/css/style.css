@@ -184,3 +184,8 @@ button.activity-split { cursor:pointer; } /* Klikbare dagdetails. */
 .activity-table tbody tr:nth-child(even) { background: #29333f; } /* Duidelijk lichtere afwisselende rij. */
 .activity-table tbody tr:hover { background: #3a3027; } /* Geselecteerde rij accentueren bij aanwijzen. */
 .activity-table tbody tr > th, .activity-table tbody tr > td { background: inherit; } /* Rijachtergrond door laten lopen tot en met de vaste spelersnaam. */
+
+/* ======================= STICKY PLAYER ROW COLORS ======================= */
+.activity-table tbody tr:nth-child(odd) > .member-name { background: var(--surface); } /* Donkere naamcel. */
+.activity-table tbody tr:nth-child(even) > .member-name { background: #29333f; } /* Lichte naamcel met gelijke rijkleur. */
+.activity-table tbody tr:hover > .member-name { background: #3a3027; } /* Rijmarkering laten doorlopen over de spelersnaam. */
