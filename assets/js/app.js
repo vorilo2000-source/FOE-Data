@@ -315,7 +315,7 @@ tbody.append(tr); // Spelersrij toevoegen.
 }); // Einde gildeleden.
 table.append(thead,tbody); // Tabel samenstellen.
 wrap.append(table); // Activiteitenmatrix tonen.
-summary.textContent=members.length+" gerangschikte of geregistreerde leden | "+length+" dagen | "+covered+" leden met vergelijkbare gegevens in deze periode.\nLinks: punten. Rechts: gevechten. Iedere helft wordt afzonderlijk beoordeeld op basis van opeenvolgende dagmetingen."; // Gegevensdekking tonen.
+summary.textContent=members.length+" gerangschikte of geregistreerde leden | "+length+" dagen | "+covered+" leden met vergelijkbare gegevens in deze periode.\nIedere helft wordt afzonderlijk beoordeeld op basis van opeenvolgende dagmetingen. Links: punten. Rechts: gevechten."; // Gegevensdekking tonen.
 }
 updateWindow(); // Gekozen periode toepassen.
 guildSearch.addEventListener("input",()=>{fillGuilds();draw();}); // Gildezoekopdracht toepassen.
