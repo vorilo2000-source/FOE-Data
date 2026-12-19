@@ -1,16 +1,34 @@
 # FOE-Data by Vorilo
 
-Version 0.2 - Extended demonstration
+Documentation version 0.3 - Validated Brisgard baseline
 
 Independent, non-commercial Forge of Empires community statistics project.
 
-## Demonstration scope
+## Project scope
 - World: Brisgard (NL2)
 - Unity (25025)
 - Unity Academy (14575)
 - Player rankings, guild membership, activity calendar and guild changes
 
-## Data sources and limitations
+## Validated player baseline - 2026-12-18
+- Primary source: InnoGames.
+- 19,298 unique players, 386 server pages.
+- Complete ranks 1-19,298; no duplicate players.
+- 1,237 missing battle values remain unknown.
+- 15,311 players above 5,000 points.
+- Dashboard and player rankings use data/players-baseline.json.
+- Historical guild, member, activity and guild-change views retain the earlier sample datasets.
+- Daily activity from the new baseline requires a second comparable measurement.
+
+## Architecture
+- Private FOE-Data-Database repository: collection, validation, SQLite storage and export.
+- GitHub Actions: manual validated imports.
+- Public FOE-Data repository: selected normalized statistics and static website.
+- Safari Userscripts on iPad: passive capture of received JSON responses during manual navigation.
+- No automated gameplay, session credential publication or automatic daily data collection.
+- Authorization for automated collection and republication has not been confirmed.
+
+## Historical demonstration sources and limitations
 The demonstration uses manually imported sample statistics from ForgeDB, Forge of Empires and ScoreDB.
 The ScoreDB snapshot contains 74 Unity members and 45 Unity Academy members, with 3,538 daily records, of which 1,300 contain both measurements.
 Missing statistics are shown as unknown.
