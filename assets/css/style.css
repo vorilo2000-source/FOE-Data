@@ -178,3 +178,9 @@ button.activity-split { cursor:pointer; } /* Klikbare dagdetails. */
 /* ======================= ACTIVITY SEARCH WIDTH ======================= */
 .toolbar.activity-toolbar input, .toolbar.activity-toolbar select { flex: 1 1 220px; width: 0; min-width: min(220px, 100%); max-width: 320px; box-sizing: border-box; } /* Beide velden onafhankelijk van de lengte van gildenamen dimensioneren. */
 @media (max-width: 600px) { .toolbar.activity-toolbar input, .toolbar.activity-toolbar select { flex: 1 1 100%; width: 100%; min-width: 0; max-width: none; } } /* Op kleine schermen beide velden volledig breed maken. */
+
+/* ======================= ACTIVITY ROW CONTRAST ======================= */
+.activity-table tbody tr { background: var(--surface); } /* Donkere basisrij. */
+.activity-table tbody tr:nth-child(even) { background: #29333f; } /* Duidelijk lichtere afwisselende rij. */
+.activity-table tbody tr:hover { background: #3a3027; } /* Geselecteerde rij accentueren bij aanwijzen. */
+.activity-table tbody tr > th, .activity-table tbody tr > td { background: inherit; } /* Rijachtergrond door laten lopen tot en met de vaste spelersnaam. */
