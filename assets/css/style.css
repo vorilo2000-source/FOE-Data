@@ -142,3 +142,14 @@ button.activity-split { cursor:pointer; } /* Klikbare dagdetails. */
 /* ======================= GUILD NAVIGATION ======================= */
 .guild-link { background: transparent; border: 0; color: inherit; font: inherit; padding: 0; text-align: left; text-decoration: underline; cursor: pointer; } /* Klikbare gildenaam. */
 .guild-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; } /* Zichtbare toetsenbordfocus. */
+
+
+/* ======================= RESPONSIVE GUILD STATISTICS ======================= */
+.guild-detail { container-type: inline-size; min-width: 0; } /* Beschikbare inhoudsbreedte als uitgangspunt. */
+.guild-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); } /* Flexibele terugval voor oudere browsers. */
+.guild-metrics .metric { min-width: 0; padding: 14px; } /* Meer ruimte voor de waarden. */
+.guild-metrics .metric-value { font-size: clamp(17px, 2.1vw, 25px); max-width: 100%; overflow-wrap: anywhere; line-height: 1.25; } /* Volledige waarden leesbaar houden. */
+.guild-metrics .metric-label { overflow-wrap: anywhere; } /* Lange labels kunnen afbreken. */
+@container (min-width: 960px) { .guild-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); } } /* Vier kaarten bij voldoende ruimte. */
+@container (min-width: 420px) and (max-width: 959px) { .guild-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } } /* Twee kaarten op middelgrote schermen. */
+@container (max-width: 419px) { .guild-metrics { grid-template-columns: minmax(0, 1fr); } } /* Een kaart per rij op smalle schermen. */
