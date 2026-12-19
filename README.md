@@ -45,3 +45,12 @@ Sources:
 - https://www.forge-db.com/
 - https://foe.scoredb.io/
 - https://www.forgeofempires.com/
+
+## Player profiles
+- Click player names in player, guild-member and guild-change tables.
+- Guild and observed-name history ribbons with scrollable segments and hover/tap details.
+- Daily points and battles growth shown as separate line charts with a shared period selector.
+- Growth is calculated only between consecutive daily observations from the same source.
+- Historical coverage is incomplete; unknown values are never invented.
+- Search includes previously observed names.
+- No visitor export or download functionality.
