@@ -1,6 +1,6 @@
 # FOE-Data by Vorilo
 
-Documentation version 0.3 - Validated Brisgard baseline
+Documentation version 0.4 - Daily player history (2026-12-21)
 
 Independent, non-commercial Forge of Empires community statistics project.
 
@@ -16,17 +16,17 @@ Independent, non-commercial Forge of Empires community statistics project.
 - Complete ranks 1-19,298; no duplicate players.
 - 1,237 missing battle values remain unknown.
 - 15,311 players above 5,000 points.
-- Dashboard, player rankings and guild overview use data/players-baseline.json.
+- Dashboard, player rankings and guild overview now use the latest full capture from data/player-captures.json.
 - Guild overview and member lists are calculated from the player baseline: 2,818 guilds, 8,985 guild members and 10,313 players without a guild.
 - Historical activity and player-profile guild history retain the earlier sample datasets.
 - Guild totals sum known individual player statistics; they are not official guild points.
-- Daily activity from the new baseline requires a second comparable measurement.
+- Daily activity is available from 2026-12-19 where consecutive observations are comparable.
 
 ## Architecture
 - Private FOE-Data-Database repository: collection, validation, SQLite storage and export.
-- GitHub Actions: manual validated imports.
+- GitHub Actions: validated ZIP imports and automatic website publication after manual uploads.
 - Public FOE-Data repository: selected normalized statistics and static website.
-- Safari Userscripts on iPad: passive capture of received JSON responses during manual navigation.
+- Safari Userscripts 0.10 on iPad and Chrome Collector 0.2.7 on laptop: passive response capture during manual navigation.
 - No automated gameplay, session credential publication or automatic daily data collection.
 - Authorization for automated collection and republication has not been confirmed.
 
@@ -53,4 +53,12 @@ Sources:
 - Growth is calculated only between consecutive daily observations from the same source.
 - Historical coverage is incomplete; unknown values are never invented.
 - Search includes previously observed names.
-- No visitor export or download functionality.
+- No public raw capture upload or access to the private SQLite database.
+
+## Daily data and visitor analytics
+- Full and partial ZIP captures are stored separately in the private database. The site publishes the latest full capture for each day, not partial rankings.
+- Point growth uses exact 1-, 7- and 30-day comparisons. Unknown values remain unknown.
+- The header shows the last complete observation date, recorded time and device when available.
+- GoatCounter collects aggregate visits to the four main views: Dashboard, Players, Guilds and Activity. Individual player profiles are not tracked separately.
+- Visitor statistics are intended for the site operator; no tracking cookies. See docs/privacy.html.
+- No historical visitor numbers are available from before analytics was enabled.
