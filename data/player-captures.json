@@ -1,14 +1,18 @@
 {
-    "captures":  [
-                     {
-                         "file":  "players-baseline.json",
-                         "day":  "2026-12-18"
-                     },
-                     {
-                         "file":  "players-2026-12-19.json",
-                         "day":  "2026-12-19"
-                     }
-                 ],
-    "world":  "nl2",
-    "version":  1
+  "captures": [
+    {
+      "file": "players-baseline.json",
+      "day": "2026-12-18"
+    },
+    {
+      "file": "players-2026-12-19.json",
+      "day": "2026-12-19"
+    },
+    {
+      "file": "players-2026-12-20.json",
+      "day": "2026-12-20"
+    }
+  ],
+  "world": "nl2",
+  "version": 1
 }
