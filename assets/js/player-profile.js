@@ -175,7 +175,7 @@ function openPlayerProfile(row,trigger){ // Spelersprofiel openen vanuit een tab
  const profile=el("div","player-profile");content.append(profile); // Profielcontainer plaatsen.
  title.textContent=name;description.textContent="Spelersprofiel - Brisgard"; // Spelersnaam bovenaan tonen.
 status.textContent=current?"":"Geen actuele spelersmeting beschikbaar; alleen bekende historische gegevens."; // Alleen ontbrekende actuele gegevens melden.
- snapshot.textContent=current?"Geimporteerd "+dateFmt(data.player_capture.snapshot):"Actuele meting onbekend"; // Juiste peildatum tonen.
+snapshot.textContent=current?formatCaptureLabel(data.player_capture):"Actuele meting onbekend"; // Meetinformatie bij het profiel tonen.
  const back=el("button","profile-back","Terug naar overzicht");back.type="button";profile.append(back); // Terugknop plaatsen.
  const stats=el("div","metrics guild-metrics"); // Responsieve statistiekkaarten maken.
  stats.append(metric("Wereldrang",current?.rank),metric("Punten",current?.points),metric("Gewonnen gevechten",current?.battles)); // Alleen werkelijke actuele waarden tonen.

@@ -98,6 +98,14 @@ renderTable(data.players.slice(0,10),[numCol("rank","Positie"),{...textCol("name
 
 // ======================= NAVIGATION =======================
 const descriptions={dashboard:"Wereldstatistieken",players:"Geimporteerde spelersranglijst",guilds:"Gilden en leden op basis van de spelersranglijst",members:"Leden per geselecteerd gilde",activity:"Historische punten- en gevechtsontwikkeling"}; // Paginabeschrijvingen.
+// ======================= CAPTURE INFORMATION =======================
+function formatCaptureLabel(capture){ // Laatste spelersmeting herkenbaar tonen.
+const match=typeof capture.ended_at==="string"?capture.ended_at.match(/T(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/):null; // Oorspronkelijk meetmoment lezen zonder conversie.
+const clock=match?match[1]+(match[2]==="Z"||match[2]==="+00:00"?" UTC":" "+match[2]):null; // Tijd zoals geregistreerd tonen.
+const device=capture.collector_device==="ipad"?"iPad":capture.collector_device==="laptop"?"Laptop":"Apparaat onbekend"; // Alleen bekende herkomst tonen.
+return ["Laatste meting: "+dateFmt(capture.snapshot),clock,device].filter(Boolean).join(" | "); // Datum, tijd en apparaat samenvoegen.
+}
+
 function navigate(view) { // Geselecteerde pagina openen.
 disposePlayerProfile(); // Grafiekwaarnemers bij paginawisseling opruimen.
 if(view==="members")view="guilds"; // Oude ledenlink blijft werken.
@@ -111,7 +119,7 @@ document.getElementById("view-description").textContent=descriptions[view]; // O
 content.replaceChildren(); // Oude inhoud verwijderen.
 const currentPlayers=Boolean(data.player_capture)&&["dashboard","players","guilds","activity"].includes(view); // Bron per pagina onderscheiden.
   const snapshot=currentPlayers?data.player_capture.snapshot:(["guilds","members","activity"].includes(view)?data.scoredb_snapshot||data.snapshot:data.snapshot); // Juiste meetdatum kiezen.
-  document.getElementById("snapshot").textContent="Geïmporteerd "+dateFmt(snapshot); // Meetdatum van de huidige pagina tonen.
+document.getElementById("snapshot").textContent=data.player_capture?formatCaptureLabel(data.player_capture):"Peildatum "+dateFmt(snapshot); // Laatste volledige spelersmeting tonen.
   status.textContent=data.player_capture?"":"Geen actuele spelersmeting beschikbaar."; // Bronnen en beperkingen zichtbaar maken.
 if(view==="dashboard")renderDashboard(); // Dashboard.
 if(view==="players")renderTable(data.players,playerCols,["name","guild_name","aliases"],"Spelers",content,"Zoek speler..."); // Spelers.
