@@ -246,16 +246,29 @@ return classify; // Dagvergelijking beschikbaar maken.
 }
 
 // ======================= GUILD MEMBER ACTIVITY STATUS =======================
-function guildMemberActivity(classify,id,day){ // Activiteitsstatus op laatste meetdag bepalen.
- let recentKnown=true; // Volledige dekking voor een betrouwbare kleur bewaken.
- for(let age=0;age<=7;age++){ // Vandaag tot en met zeven dagen geleden beoordelen.
- const result=classify(id,profileShift(day,-age)); // Alleen opeenvolgende dagmetingen vergelijken.
- const positive=result.points>0||result.battles>0; // Groei in een van beide statistieken erkennen.
- if(positive&&age<=2)return {color:"green",label:"Actief: groei binnen 2 dagen"}; // Recente groei is voldoende bewijs.
- if(positive&&recentKnown)return {color:"yellow",label:"Sporadisch actief: groei 3 tot 7 dagen geleden"}; // Oudere groei met bekende recente dagen.
- if(result.points!==0||result.battles!==0)recentKnown=false; // Ontbrekende waarden of dalingen niet als inactiviteit tellen.
- } // Alle relevante dagen gecontroleerd.
- return recentKnown?{color:"red",label:"Meer dan 7 dagen geen gemeten groei"}:{color:"unknown",label:"Onvoldoende vergelijkbare gegevens"}; // Alleen bij volledige dekking rood tonen.
+function guildMemberActivity(classify,id,day){ // Activiteitsstatus uit opeenvolgende dagen bepalen.
+ function dayState(age){ // Een gemeten dag onafhankelijk classificeren.
+ const result=classify(id,profileShift(day,-age)); // Vergelijk dezelfde bron op opeenvolgende dagen.
+ if(result.points>0||result.battles>0)return "active"; // Gemeten groei bewijst activiteit.
+ if(result.points===0&&result.battles===0)return "inactive"; // Beide statistieken moeten ongewijzigd zijn.
+ return "unknown"; // Ontbrekende waarden of dalingen blijven onbekend.
+ } // Dagclassificatie afsluiten.
+ let previous=null; // Status van de recentere dag bewaren.
+ for(let age=0;;age++){ // Zoek terug naar de laatste betrouwbare statusovergang.
+ const state=dayState(age); // Dagstatus ophalen.
+ if(state==="unknown")return {color:"unknown",label:"Onvoldoende opeenvolgende vergelijkbare gegevens"}; // Een meetonderbreking niet overbruggen.
+ if(state===previous){ // Twee opeenvolgende gelijke dagstatussen gevonden.
+ if(state==="active")return {color:"green",label:age===1?"Actief: twee opeenvolgende dagen groei":"Actief: groene status behouden"}; // Twee actieve dagen herstellen groen.
+ if(age===1){ // De laatste twee dagen waren ongewijzigd.
+ let days=2; // Bevestigde inactieve dagen tellen.
+ while(days<8&&dayState(days)==="inactive")days++; // Alleen aaneengesloten bevestigde dagen meetellen.
+ if(days===8)return {color:"red",label:"Meer dan 7 opeenvolgende dagen geen gemeten groei"}; // Acht bevestigde dagen geven rood.
+ return {color:"yellow",label:"Minimaal "+days+" opeenvolgende dagen geen gemeten groei"}; // Twee tot zeven bevestigde dagen geven geel.
+ } // Actuele inactiviteitsreeks afsluiten.
+ return {color:"yellow",label:"Sporadisch actief: nog geen twee opeenvolgende actieve dagen"}; // Na inactiviteit eerst geel behouden.
+ } // Vastgestelde overgang afsluiten.
+ previous=state; // Opeenvolgende dagstatus bewaren.
+ } // Eerdere dagen beoordelen totdat de status vaststaat.
 }
 
 function renderGuildActivity() { // Activiteiten van een geselecteerd gilde tonen.
