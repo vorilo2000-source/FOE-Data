@@ -68,3 +68,6 @@ The dashboard footer displays only the cumulative GoatCounter visit total from d
 
 ## Guild member activity indicator
 The guild member list uses the calendar daily comparison and the latest complete measurement date. Green: two consecutive days of measured growth. Yellow: two to seven consecutive days without change in both statistics. Red: eight or more consecutive days without change in both statistics. Recovery from red starts with yellow on the first active day and returns to green after two consecutive active days. A single inactive day does not cancel green. Unknown: no visible dot when comparable consecutive observations cannot establish a status. Missing observations or decreases cannot establish inactivity. The indicator supports review, not proof of login or absence.
+
+## Individual player activity
+Each player profile displays the same current activity indicator before the player name. The individual 30-day calendar uses the shared guild calendar component with a single player row, identical split points/battles indicators, seven-day navigation and interactive daily details. Players without a guild are supported. Existing profile charts and history ribbons remain available.
