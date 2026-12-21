@@ -61,19 +61,22 @@ function buildPlayerGrowth(dataset,id){ // Onafhankelijke dagelijkse groeicijfer
  for(const row of dataset.player_history||[]){if(same(row)&&["points","battles"].includes(row.metric))put("ForgeDB",profileDay(row.date),row.metric,row.value,row.sequence??0);} // Historische ForgeDB-metingen lezen.
  for(const row of dataset.scoredb_history||[]){if(same(row)){const day=profileDay(row.date);put("ScoreDB",day,"points",row.points);put("ScoreDB",day,"battles",row.battles);}} // Historische ScoreDB-metingen lezen.
  const player=dataset.players.find(same); // Actuele speler zoeken.
- for(const capture of profileCaptures(dataset)){const person=capture.players.find(same);if(person){const day=profileDay(capture.snapshot);put("InnoGames",day,"points",person.points);put("InnoGames",day,"battles",person.battles);}} // Alle eigen dagmetingen opnemen.
+ for(const capture of activityCaptures(dataset)){const person=capture.players.find(p=>Number(p.player_id)===Number(id));if(person){const day=profileDay(capture.snapshot);put("InnoGames",day,"points",person.points);put("InnoGames",day,"battles",person.battles);}} // Alle eigen dagmetingen opnemen.
  const dates=[...new Set([...observations.values()].map(r=>r.day))].sort(); // Werkelijke meetdatums ordenen.
- const growth=new Map(); // Dagelijkse groei bewaren.
- for(const day of dates){ // Alleen vergelijkbare dagmetingen gebruiken.
- const record={day,points:null,battles:null}; // Ontbrekende groei onbekend laten.
- for(const key of ["points","battles"]){ // Statistieken afzonderlijk berekenen.
- for(const source of ["InnoGames","ForgeDB","ScoreDB"]){ // Bronvoorkeur toepassen zonder bronnen te mengen.
- const now=observations.get(source+"|"+day); // Huidige meting lezen.
- const before=observations.get(source+"|"+profileShift(day,-1)); // Exact voorgaande kalenderdag lezen.
- if(Number.isFinite(now?.[key])&&Number.isFinite(before?.[key])){record[key]=now[key]-before[key];record[key+"Source"]=source;break;} // Alleen dezelfde bron vergelijken.
+ const growth=new Map(); // Dagelijkse groeicijfers bewaren.
+ const last=new Map(); // Laatste bekende waarde per bron en statistiek bewaren.
+ for(const day of dates){ // Verwerk beschikbare meetdagen chronologisch.
+ const record={day,points:null,battles:null}; // Ontbrekende vergelijkingen blijven onbekend.
+ for(const key of ["points","battles"]){ // Vergelijk beide statistieken onafhankelijk.
+ for(const source of ["InnoGames","ForgeDB","ScoreDB"]){ // Behoud bestaande bronvoorkeur zonder bronnen te mengen.
+ const now=observations.get(source+"|"+day)?.[key]; // Lees alleen werkelijk ontvangen waarden.
+ if(!Number.isFinite(now))continue; // Ontbrekende waarden worden niet als nul ingevuld.
+ const tag=source+"|"+key;const before=last.get(tag); // Zoek de laatste beschikbare vergelijkbare datum.
+ if(before&&record[key]===null){record[key]=now-before.value;record[key+"Source"]=source;record[key+"PreviousDay"]=before.day;} // Bewaar het verschil op de nieuwe meetdatum.
+ last.set(tag,{day,value:now}); // Werk de referentiewaarde bij voor latere dagen.
  }
  }
- growth.set(day,record); // Dagresultaat bewaren.
+ growth.set(day,record); // Bewaar het dagresultaat.
  }
  return {growth,first:dates[0]||null,last:dates.at(-1)||null}; // Bereik en daggroei teruggeven.
 }
@@ -177,7 +180,7 @@ function openPlayerProfile(row,trigger){ // Spelersprofiel openen vanuit een tab
 status.textContent=current?"":"Geen actuele spelersmeting beschikbaar; alleen bekende historische gegevens."; // Alleen ontbrekende actuele gegevens melden.
 snapshot.textContent=current?formatCaptureLabel(data.player_capture):"Actuele meting onbekend"; // Meetinformatie bij het profiel tonen.
  const activityClassifier=makeGuildActivityClassifier(data,new Set([String(id)])); // Dezelfde dagvergelijking gebruiken.
- const activityDay=profileDay(data.player_capture?.snapshot); // Laatste volledige meetdatum bepalen.
+ const activityDay=latestActivityDay(data); // Laatste volledige meetdatum bepalen.
  const activityState=current&&activityDay?guildMemberActivity(activityClassifier,id,activityDay):{color:"unknown",label:"Onvoldoende actuele vergelijkbare gegevens"}; // Bestaande kleurstatus toepassen.
  const activityDot=el("button","guild-state-dot guild-state--"+activityState.color); // Bestaande ronde indicator hergebruiken.
  activityDot.type="button"; // Geen formulieractie uitvoeren.
@@ -195,10 +198,10 @@ snapshot.textContent=current?formatCaptureLabel(data.player_capture):"Actuele me
  const series=buildPlayerGrowth(data,id); // Dagelijkse groeicijfers laden.
  const controls=panel("Dagelijkse ontwikkeling");const select=el("select");select.setAttribute("aria-label","Periode"); // Gezamenlijke periodekeuze maken.
  for(const [value,label] of [["7","7 dagen"],["30","30 dagen"],["90","90 dagen"],["365","365 dagen"],["all","Volledige historie"]]){const option=el("option","",label);option.value=value;select.append(option);} // Beschikbare perioden toevoegen.
- select.value="30";controls.append(select,el("p","muted","Groei wordt uitsluitend berekend tussen opeenvolgende dagmetingen uit dezelfde bron."));profile.append(controls); // Periodebediening plaatsen.
+ select.value="30";controls.append(select,el("p","muted","Groei wordt vergeleken met de laatste beschikbare meetdatum uit dezelfde bron."));profile.append(controls); // Periodebediening plaatsen.
  const points=createProfileChart(profile,"Puntengroei per dag","points");const battles=createProfileChart(profile,"Gevechtsgroei per dag","battles"); // Twee afzonderlijke lijngrafieken maken.
  function update(){ // Beide grafieken gelijktijdig vernieuwen.
- const end=profileDay(data.player_capture?.snapshot)||series.last;if(!end){points.update([]);battles.update([]);return;} // Einddatum bepalen.
+ const end=[latestActivityDay(data),series.last].filter(Boolean).sort().at(-1);if(!end){points.update([]);battles.update([]);return;} // Einddatum bepalen.
  const start=select.value==="all"?(series.first||end):profileShift(end,1-Number(select.value)); // Gekozen periode berekenen.
  const rows=[];for(let day=start;day<=end;day=profileShift(day,1))rows.push(series.growth.get(day)||{day,points:null,battles:null}); // Ontbrekende kalenderdagen behouden.
  points.update(rows);battles.update(rows); // Beide grafieken dezelfde periode geven.

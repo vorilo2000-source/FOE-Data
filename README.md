@@ -1,6 +1,6 @@
 # FOE-Data by Vorilo
 
-Documentation version 0.4 - Daily player history (2026-12-21)
+Documentation version 0.5 - Merged daily activity history (2026-12-21)
 
 Independent, non-commercial Forge of Empires community statistics project.
 
@@ -20,7 +20,7 @@ Independent, non-commercial Forge of Empires community statistics project.
 - Guild overview and member lists are calculated from the player baseline: 2,818 guilds, 8,985 guild members and 10,313 players without a guild.
 - Historical activity and player-profile guild history retain the earlier sample datasets.
 - Guild totals sum known individual player statistics; they are not official guild points.
-- Daily activity is available from 2026-12-19 where consecutive observations are comparable.
+- Activity comparisons use the last available observation of the same player and source.
 
 ## Architecture
 - Private FOE-Data-Database repository: collection, validation, SQLite storage and export.
@@ -50,15 +50,15 @@ Sources:
 - Click player names in player and guild-member tables. Recorded guild changes are retained in individual player profiles.
 - Guild and observed-name history ribbons with scrollable segments and hover/tap details.
 - Daily points and battles growth shown as separate line charts with a shared period selector.
-- Growth is calculated only between consecutive daily observations from the same source.
+- Growth is calculated against the last available comparable observation from the same source.
 - Historical coverage is incomplete; unknown values are never invented.
 - Search includes previously observed names.
 - No public raw capture upload or access to the private SQLite database.
 
 ## Daily data and visitor analytics
-- Full and partial ZIP captures are stored separately in the private database. The site publishes the latest full capture for each day, not partial rankings.
-- Point growth uses exact 1-, 7- and 30-day comparisons. Unknown values remain unknown.
-- The header shows only the latest complete observation date. Exact capture time, device and collector version remain private.
+- Full and partial ZIP captures are stored separately. Both contribute to the merged daily activity history. A newer observation replaces only the observed player on the same day. Players absent from a later upload retain their previously received data. The world ranking remains based on the latest complete capture.
+- Full-ranking growth columns retain their exact 1-, 7- and 30-day comparisons. Unknown values remain unknown.
+- The header distinguishes the latest complete ranking from the latest activity observation when their dates differ. Exact capture time, device and collector version remain private.
 - GoatCounter collects aggregate visits to the four main views: Dashboard, Players, Guilds and Activity. Individual player profiles are not tracked separately.
 - Visitor statistics are intended for the site operator; no tracking cookies. See docs/privacy.html.
 - No historical visitor numbers are available from before analytics was enabled.
@@ -67,7 +67,10 @@ Sources:
 The dashboard footer displays only the cumulative GoatCounter visit total from data/visitor-total.json. The private database repository updates this file every six hours. Detailed analytics and API credentials remain private.
 
 ## Guild member activity indicator
-The guild member list uses the calendar daily comparison and the latest complete measurement date. Green: two consecutive days of measured growth. Yellow: two to seven consecutive days without change in both statistics. Red: eight or more consecutive days without change in both statistics. Recovery from red starts with yellow on the first active day and returns to green after two consecutive active days. A single inactive day does not cancel green. Unknown: no visible dot when comparable consecutive observations cannot establish a status. Missing observations or decreases cannot establish inactivity. The indicator supports review, not proof of login or absence.
+The guild member list uses the calendar daily comparison and the latest activity measurement date. Green: two consecutive days of measured growth. Yellow: two to seven consecutive days without change in both statistics. Red: eight or more consecutive days without change in both statistics. Recovery from red starts with yellow on the first active day and returns to green after two consecutive active days. A single inactive day does not cancel green. Unknown: no visible dot when comparable consecutive observations cannot establish a status. Missing observations or decreases cannot establish inactivity. The indicator supports review, not proof of login or absence.
 
 ## Individual player activity
 Each player profile displays the same current activity indicator before the player name. The individual 30-day calendar uses the shared guild calendar component with a single player row, identical split points/battles indicators, seven-day navigation and interactive daily details. Players without a guild are supported. Existing profile charts and history ribbons remain available.
+
+## Activity calendar comparison and coverage
+Points: orange for growth, red for loss, grey for no recorded growth. Battles: green for an increase, grey otherwise. A completely dotted circle means no data available for that player and day. Received data never produces a half-dotted indicator. Missing or first comparable values remain unknown internally; a grey half does not assert an observed zero when comparison is unavailable. Growth over a gap is shown on the next received day, with the comparison dates in the details. Gaps do not count as consecutive inactive or active days. Both guild and individual player calendars use the same seven color combinations.
