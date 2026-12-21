@@ -1,0 +1,22 @@
+{
+  "world": "nl2",
+  "version": 1,
+  "captures": [
+    {
+      "day": "2026-12-18",
+      "file": "players-activity-2026-12-18.json"
+    },
+    {
+      "day": "2026-12-19",
+      "file": "players-activity-2026-12-19.json"
+    },
+    {
+      "day": "2026-12-20",
+      "file": "players-activity-2026-12-20.json"
+    },
+    {
+      "day": "2026-12-21",
+      "file": "players-activity-2026-12-21.json"
+    }
+  ]
+}
