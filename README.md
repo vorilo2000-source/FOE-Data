@@ -58,7 +58,7 @@ Sources:
 ## Daily data and visitor analytics
 - Full and partial ZIP captures are stored separately in the private database. The site publishes the latest full capture for each day, not partial rankings.
 - Point growth uses exact 1-, 7- and 30-day comparisons. Unknown values remain unknown.
-- The header shows the last complete observation date, recorded time and device when available.
+- The header shows only the latest complete observation date. Exact capture time, device and collector version remain private.
 - GoatCounter collects aggregate visits to the four main views: Dashboard, Players, Guilds and Activity. Individual player profiles are not tracked separately.
 - Visitor statistics are intended for the site operator; no tracking cookies. See docs/privacy.html.
 - No historical visitor numbers are available from before analytics was enabled.

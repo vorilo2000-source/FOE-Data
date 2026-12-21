@@ -99,12 +99,7 @@ renderTable(data.players.slice(0,10),[numCol("rank","Positie"),{...textCol("name
 // ======================= NAVIGATION =======================
 const descriptions={dashboard:"Wereldstatistieken",players:"Geimporteerde spelersranglijst",guilds:"Gilden en leden op basis van de spelersranglijst",members:"Leden per geselecteerd gilde",activity:"Historische punten- en gevechtsontwikkeling"}; // Paginabeschrijvingen.
 // ======================= CAPTURE INFORMATION =======================
-function formatCaptureLabel(capture){ // Laatste spelersmeting herkenbaar tonen.
-const match=typeof capture.ended_at==="string"?capture.ended_at.match(/T(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/):null; // Oorspronkelijk meetmoment lezen zonder conversie.
-const clock=match?match[1]+(match[2]==="Z"||match[2]==="+00:00"?" UTC":" "+match[2]):null; // Tijd zoals geregistreerd tonen.
-const device=capture.collector_device==="ipad"?"iPad":capture.collector_device==="laptop"?"Laptop":"Apparaat onbekend"; // Alleen bekende herkomst tonen.
-return ["Laatste meting: "+dateFmt(capture.snapshot),clock,device].filter(Boolean).join(" | "); // Datum, tijd en apparaat samenvoegen.
-}
+function formatCaptureLabel(capture){ return "Laatste meting: "+dateFmt(capture.snapshot); } // Alleen de openbare meetdatum tonen.
 
 function navigate(view) { // Geselecteerde pagina openen.
 disposePlayerProfile(); // Grafiekwaarnemers bij paginawisseling opruimen.
