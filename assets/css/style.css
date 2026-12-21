@@ -189,3 +189,14 @@ button.activity-split { cursor:pointer; } /* Klikbare dagdetails. */
 .activity-table tbody tr:nth-child(odd) > .member-name { background: var(--surface); } /* Donkere naamcel. */
 .activity-table tbody tr:nth-child(even) > .member-name { background: #29333f; } /* Lichte naamcel met gelijke rijkleur. */
 .activity-table tbody tr:hover > .member-name { background: #3a3027; } /* Rijmarkering laten doorlopen over de spelersnaam. */
+
+/* ======================= COMPACT GUILD MEMBER STATUS ======================= */
+.guild-detail .guild-rank-col { width:1%; padding-inline:5px; } /* Beide rangen compact houden. */
+.guild-detail .guild-state-col { width:1%; padding-inline:2px; text-align:center; } /* Smalle indicatorkolom zonder kop. */
+.guild-detail .guild-state-col + td { padding-left:3px; } /* Stip direct naast de spelersnaam. */
+.guild-state-dot { width:22px; height:22px; display:inline-grid; place-items:center; padding:0; border:0; background:transparent; cursor:pointer; vertical-align:middle; } /* Compact aanraakvlak. */
+.guild-state-dot::before { content:""; width:10px; height:10px; border-radius:50%; } /* Kleine ronde indicator. */
+.guild-state--green::before { background:#34c759; } /* Actief. */
+.guild-state--yellow::before { background:#eac43c; } /* Sporadisch actief. */
+.guild-state--red::before { background:#e05252; } /* Geen recente gemeten groei. */
+.guild-state--unknown::before { background:transparent; } /* Tabelachtergrond behouden. */
