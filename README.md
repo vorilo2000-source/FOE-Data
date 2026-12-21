@@ -65,3 +65,6 @@ Sources:
 
 ## Public visitor counter
 The dashboard footer displays only the cumulative GoatCounter visit total from data/visitor-total.json. The private database repository updates this file every six hours. Detailed analytics and API credentials remain private.
+
+## Guild member activity indicator
+The guild member list uses the calendar daily comparison and the latest complete measurement date. Green: measured growth within 0-2 days. Yellow: growth 3-7 days ago with comparable recent observations. Red: eight consecutive days without change in both statistics. Unknown: no visible dot. Missing observations or decreases cannot establish inactivity. The indicator supports review, not proof of login or absence.
