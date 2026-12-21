@@ -271,15 +271,16 @@ function guildMemberActivity(classify,id,day){ // Activiteitsstatus uit opeenvol
  } // Eerdere dagen beoordelen totdat de status vaststaat.
 }
 
-function renderGuildActivity() { // Activiteiten van een geselecteerd gilde tonen.
-const box=panel("Gildeactiviteit"); // Hoofdpaneel.
+function renderGuildActivity(member=null,host=content,memberClassifier=null) { // Gildekalender of individuele spelerskalender tonen.
+const individual=member!==null; // Een profiel bevat precies een speler.
+const box=panel(individual?"Speleractiviteit":"Gildeactiviteit"); // Hoofdpaneel.
 const toolbar=el("div","toolbar activity-toolbar"); // Selectiebalk.
 const guild=el("select"); // Gildeselectie.
 guild.setAttribute("aria-label","Gilde"); // Toegankelijk label.
-const activityGuilds=(data.player_capture?buildGuildOverview(data.players).guilds:data.guilds).slice().sort((a,b)=>a.name.localeCompare(b.name,"nl")); // Alle actuele gilden alfabetisch ordenen.
+const activityGuilds=individual?[]:(data.player_capture?buildGuildOverview(data.players).guilds:data.guilds).slice().sort((a,b)=>a.name.localeCompare(b.name,"nl")); // Alle actuele gilden alfabetisch ordenen.
 const guildSearch=el("input");guildSearch.type="search";guildSearch.placeholder="Zoek gilde...";guildSearch.setAttribute("aria-label","Zoek gilde"); // Gilden doorzoekbaar maken.
 function fillGuilds(){const previous=guild.value;const query=guildSearch.value.toLocaleLowerCase("nl-NL").trim();const matches=activityGuilds.filter(g=>g.name.toLocaleLowerCase("nl-NL").includes(query)||String(g.guild_id).includes(query));guild.replaceChildren();const placeholder=el("option","","Selecteer gilde...");placeholder.value="";guild.append(placeholder);for(const g of matches){const option=el("option","",g.name);option.value=g.guild_id;guild.append(option);}if(matches.some(g=>String(g.guild_id)===previous))guild.value=previous;else guild.value="";guild.disabled=!matches.length;} // Zoekresultaten vullen en selectie behouden.
-fillGuilds(); // Zonder vooraf geselecteerd gilde starten. // Beschikbare gilden.
+if(!individual)fillGuilds(); // Alleen bij de gildekalender een gildeselectie vullen. // Beschikbare gilden.
 const from={value:""}; // Interne begindatum.
 const to={value:""}; // Interne einddatum.
 const today=new Date(); // Huidige lokale kalenderdag.
@@ -301,7 +302,8 @@ nextWeek.disabled=endDate>=lastDay; // Niet voorbij vandaag navigeren.
 }
 previousWeek.addEventListener("click",()=>{endDate.setUTCDate(endDate.getUTCDate()-7);updateWindow();draw();}); // Periode zeven dagen terugschuiven.
 nextWeek.addEventListener("click",()=>{endDate=new Date(Math.min(endDate.getTime()+7*86400000,lastDay.getTime()));updateWindow();draw();}); // Periode zeven dagen vooruit schuiven.
-toolbar.append(el("span","","Gilde"),guildSearch,guild,previousWeek,periodLabel,nextWeek); // Navigatie toevoegen.
+if(!individual)toolbar.append(el("span","","Gilde"),guildSearch,guild); // Gildeselectie alleen in gildeweergave.
+toolbar.append(previousWeek,periodLabel,nextWeek); // Navigatie toevoegen.
 const summary=el("p","muted");summary.style.whiteSpace="pre-line"; // Regelovergang in de samenvatting behouden. // Samenvatting van gegevensdekking.
 const wrap=el("div","table-wrap activity-matrix"); // Horizontaal scrollbare matrix.
 const details=el("p","muted","Selecteer een dagindicator voor details."); // Dagdetails.
@@ -309,35 +311,35 @@ details.setAttribute("aria-live","polite"); // Toegankelijke detailweergave.
 const legend=el("div","activity-legend"); // Legenda.
 [["point-up","unknown","Puntengroei"],["point-down","unknown","Puntenverlies"],["unknown","battle-up","Meer gevechten"],["same","same","Geen gemeten verandering"],["unknown","unknown","Onbekende gegevens"]].forEach(([p,b,label])=>{const item=el("span","legend-item");item.append(makeActivityDot("span",p,b),el("span","",label));legend.append(item);}); // Onafhankelijke indicatorhelften toelichten.
 box.append(toolbar,summary,legend,wrap,details); // Paneel samenstellen.
-content.append(box); // Paneel in de gekozen container tonen.
-const classify=makeGuildActivityClassifier(data); // Gedeelde dagvergelijking gebruiken.
+host.append(box); // Paneel in de gekozen container tonen.
+const classify=memberClassifier||makeGuildActivityClassifier(data,individual?new Set([String(member.player_id)]):null); // Gedeelde dagvergelijking gebruiken.
 
 // ======================= MATRIX RENDERING =======================
 function draw() { // Geselecteerd gilde en periode weergeven.
 wrap.replaceChildren(); // Vorige tabel verwijderen.
-if(!guild.value){summary.textContent="Selecteer een gilde.";details.textContent="";return;} // Kalender pas na een bewuste gildeselectie tonen.
+if(!individual&&!guild.value){summary.textContent="Selecteer een gilde.";details.textContent="";return;} // Kalender pas na een bewuste gildeselectie tonen.
 details.textContent="Selecteer een dagindicator voor details."; // Dagdetails resetten.
 const first=new Date(from.value+"T00:00:00Z"); // Beginnende datum.
 const last=new Date(to.value+"T00:00:00Z"); // Einddatum.
 const length=Math.round((last-first)/86400000)+1; // Aantal kalenderdagen.
 if(!Number.isFinite(length)||length<1||length>92){summary.textContent="Kies een geldige periode van maximaal 92 dagen.";return;} // Periode valideren.
 const dates=Array.from({length},(_,i)=>new Date(first.getTime()+i*86400000).toISOString().slice(0,10)); // Kalenderdagen opbouwen.
-const selected=activityGuilds.find(g=>String(g.guild_id)===guild.value);const members=(selected?.members??data.guild_members.filter(p=>String(p.guild_id)===guild.value)).slice().sort((a,b)=>a.name.localeCompare(b.name,"nl")); // Leden alfabetisch selecteren.
+const selected=individual?null:activityGuilds.find(g=>String(g.guild_id)===guild.value);const members=individual?[member]:(selected?.members??data.guild_members.filter(p=>String(p.guild_id)===guild.value)).slice().sort((a,b)=>a.name.localeCompare(b.name,"nl")); // Leden alfabetisch selecteren.
 const table=el("table","activity-table"); // Activiteitentabel.
 const thead=el("thead"); // Tabelkop.
 const head=el("tr"); // Kopregel.
-head.append(el("th","member-name","Gildelid")); // Vaste naamkolom.
+head.append(el("th","member-name",individual?"Speler":"Gildelid")); // Vaste naamkolom.
 dates.forEach(date=>{const th=el("th","activity-date",date.slice(8,10)+"/"+date.slice(5,7));th.title=dateFmt(date);head.append(th);}); // Een kolom per dag.
 thead.append(head); // Kopregel toevoegen.
 const tbody=el("tbody"); // Tabelinhoud.
-let covered=0; // Leden met vergelijkbare metingen tellen.
+let covered=0,coveredDays=0; // Leden en vergelijkbare dagen tellen.
 members.forEach(member=>{ // Elke speler verwerken.
 const tr=el("tr"); // Spelersrij.
 tr.append(el("th","member-name",member.name)); // Spelersnaam.
 let hasData=false; // Gegevensdekking per lid.
 dates.forEach(date=>{ // Elke kalenderdag verwerken.
 const result=classify(member.player_id,date); // Dagstatus bepalen.
-if(result.pointState!=="unknown"||result.battleState!=="unknown")hasData=true; // Vergelijkbare gegevens vaststellen.
+if(result.pointState!=="unknown"||result.battleState!=="unknown"){hasData=true;coveredDays++;} // Vergelijkbare gegevens vaststellen.
 const td=el("td","activity-cell"); // Kalendercel.
 const dot=makeActivityDot("button",result.pointState,result.battleState); // Gekleurde indicator.
 const label=member.name+" | "+dateFmt(date)+" | Punten: "+fmt(result.points)+(result.pointsSource?" ("+result.pointsSource+")":"")+" | Gevechten: "+fmt(result.battles)+(result.battlesSource?" ("+result.battlesSource+")":""); // Dagdetails opbouwen.
@@ -352,11 +354,11 @@ tbody.append(tr); // Spelersrij toevoegen.
 }); // Einde gildeleden.
 table.append(thead,tbody); // Tabel samenstellen.
 wrap.append(table); // Activiteitenmatrix tonen.
-summary.textContent=members.length+" gerangschikte of geregistreerde leden | "+length+" dagen | "+covered+" leden met vergelijkbare gegevens in deze periode.\nIedere helft wordt afzonderlijk beoordeeld op basis van opeenvolgende dagmetingen. Links: punten. Rechts: gevechten."; // Gegevensdekking tonen.
+summary.textContent=individual?length+" dagen | "+coveredDays+" dagen met vergelijkbare gegevens.\nLinks: punten. Rechts: gevechten.":members.length+" gerangschikte of geregistreerde leden | "+length+" dagen | "+covered+" leden met vergelijkbare gegevens in deze periode.\nIedere helft wordt afzonderlijk beoordeeld op basis van opeenvolgende dagmetingen. Links: punten. Rechts: gevechten."; // Gegevensdekking tonen.
 }
 updateWindow(); // Gekozen periode toepassen.
-guildSearch.addEventListener("input",()=>{fillGuilds();draw();}); // Gildezoekopdracht toepassen.
-guild.addEventListener("change",draw); // Ander gilde selecteren.
+if(!individual)guildSearch.addEventListener("input",()=>{fillGuilds();draw();}); // Gildezoekopdracht toepassen.
+if(!individual)guild.addEventListener("change",draw); // Ander gilde selecteren.
 draw(); // Eerste activiteitenmatrix tonen.
 }
 
