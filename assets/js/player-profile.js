@@ -176,10 +176,21 @@ function openPlayerProfile(row,trigger){ // Spelersprofiel openen vanuit een tab
  title.textContent=name;description.textContent="Spelersprofiel - Brisgard"; // Spelersnaam bovenaan tonen.
 status.textContent=current?"":"Geen actuele spelersmeting beschikbaar; alleen bekende historische gegevens."; // Alleen ontbrekende actuele gegevens melden.
 snapshot.textContent=current?formatCaptureLabel(data.player_capture):"Actuele meting onbekend"; // Meetinformatie bij het profiel tonen.
+ const activityClassifier=makeGuildActivityClassifier(data,new Set([String(id)])); // Dezelfde dagvergelijking gebruiken.
+ const activityDay=profileDay(data.player_capture?.snapshot); // Laatste volledige meetdatum bepalen.
+ const activityState=current&&activityDay?guildMemberActivity(activityClassifier,id,activityDay):{color:"unknown",label:"Onvoldoende actuele vergelijkbare gegevens"}; // Bestaande kleurstatus toepassen.
+ const activityDot=el("button","guild-state-dot guild-state--"+activityState.color); // Bestaande ronde indicator hergebruiken.
+ activityDot.type="button"; // Geen formulieractie uitvoeren.
+ const activityLabel=activityState.label+(activityDay?" (peildatum "+dateFmt(activityDay)+")":""); // Toelichting maken.
+ activityDot.title=activityLabel;activityDot.setAttribute("aria-label",activityLabel); // Details toegankelijk maken.
+ activityDot.addEventListener("click",()=>{status.textContent=activityLabel;}); // Statusdetails na aantikken tonen.
+ title.replaceChildren(activityDot,document.createTextNode(" "+name)); // Indicator voor de spelersnaam plaatsen.
+
  const back=el("button","profile-back","Terug naar overzicht");back.type="button";profile.append(back); // Terugknop plaatsen.
  const stats=el("div","metrics guild-metrics"); // Responsieve statistiekkaarten maken.
  stats.append(metric("Wereldrang",current?.rank),metric("Punten",current?.points),metric("Gewonnen gevechten",current?.battles)); // Alleen werkelijke actuele waarden tonen.
  const guild=el("div","metric");guild.append(el("span","metric-label","Huidig gilde"),el("strong","metric-value",current?profileGuild(current.guild_id,current.guild_name).name:"Onbekend"));stats.append(guild);profile.append(stats); // Huidig gilde tonen.
+ renderGuildActivity({player_id:id,name},profile,activityClassifier); // Individuele kalender met een spelersrij.
  renderProfileRibbon(profile,"Gildehistorie",identity.guilds);renderProfileRibbon(profile,"Naamhistorie",identity.names); // Beide historielinten maken.
  const series=buildPlayerGrowth(data,id); // Dagelijkse groeicijfers laden.
  const controls=panel("Dagelijkse ontwikkeling");const select=el("select");select.setAttribute("aria-label","Periode"); // Gezamenlijke periodekeuze maken.
