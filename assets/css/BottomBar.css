@@ -34,3 +34,6 @@ padding: 0 20px; /* Horizontale binnenruimte. */
 @media (max-width:1000px) {
 .bottom-left { justify-content:center; } /* Centreren bij kleine schermen. */
 }
+
+/* ======================= PUBLIC VISITOR TOTAL ======================= */
+#visitor-total:not([hidden]) { display:block; margin-top:4px; } /* Bezoekerstotaal onder de versie tonen. */

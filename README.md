@@ -62,3 +62,6 @@ Sources:
 - GoatCounter collects aggregate visits to the four main views: Dashboard, Players, Guilds and Activity. Individual player profiles are not tracked separately.
 - Visitor statistics are intended for the site operator; no tracking cookies. See docs/privacy.html.
 - No historical visitor numbers are available from before analytics was enabled.
+
+## Public visitor counter
+The dashboard footer displays only the cumulative GoatCounter visit total from data/visitor-total.json. The private database repository updates this file every six hours. Detailed analytics and API credentials remain private.

@@ -8,9 +8,10 @@
 <link rel="stylesheet" href="assets/css/style.css?v=20261219-world5"> <!-- Centrale stylesheet. -->
 <script src="assets/js/player-profile.js?v=20261221-privatecapture1" defer></script> <!-- Historielinten en groeigrafieken. -->
 <script src="assets/js/app.js?v=20261221-privatecapture1" defer></script> <!-- Applicatielogica laden. -->
-<link rel="stylesheet" href="assets/css/BottomBar.css"><!-- ======================= VISITOR ANALYTICS ======================= -->
+<link rel="stylesheet" href="assets/css/BottomBar.css?v=20261221-counter1"><!-- ======================= VISITOR ANALYTICS ======================= -->
 <script src="assets/js/analytics.js?v=1" defer></script> <!-- Navigatie naar hoofdonderdelen registreren. -->
 <script data-goatcounter="https://foe-data-vorilo.goatcounter.com/count" data-goatcounter-settings='{"no_onload":true}' src="https://gc.zgo.at/count.js" defer></script> <!-- Privacygerichte bezoekersstatistieken. -->
+<script src="assets/js/visitor-counter.js?v=1" defer></script> <!-- Openbaar bezoekerstotaal tonen. -->
 </head>
 <body>
 <!-- ======================= NAVIGATION ======================= -->
@@ -46,7 +47,7 @@
 <a href="docs/disclaimer.html">Disclaimer</a> &middot;
 <a href="docs/terms.html">Gebruiksvoorwaarden</a>
 </div> <!-- Informatieve en juridische links. -->
-<div class="bottom-right">FOE-Data v0.1</div> <!-- Productversie. -->
+<div class="bottom-right">FOE-Data v0.1<span id="visitor-total" hidden></span></div> <!-- Productversie. -->
 </div>
 </footer> <!-- Juridische links en copyright. -->
 </main>
