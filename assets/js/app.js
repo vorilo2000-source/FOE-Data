@@ -56,7 +56,7 @@ page=Math.min(page,pages-1); // Geldige pagina bewaken.
 tbody.replaceChildren(); // Oude rijen verwijderen.
 results.slice(page*limit,(page+1)*limit).forEach(row => { // Zichtbare rijen verwerken.
 const tr=el("tr"); // Nieuwe tabelrij.
-columns.forEach(col => {const value=row[col.key];const td=el("td",col.numeric?"num":"",col.format?col.format(value):String(value??"-"));if(col.action){const link=el("button","guild-link",String(value??"-"));link.type="button";link.addEventListener("click",()=>col.action(row,link));td.replaceChildren(link);}tr.append(td);}); // Klikbare waarden of gewone cellen tonen.
+columns.forEach(col => {const value=row[col.key];const td=el("td",[col.numeric?"num":"",col.className||""].join(" ").trim(),col.format?col.format(value):String(value??"-"));if(col.render){td.replaceChildren(col.render(row));}else if(col.action){const link=el("button","guild-link",String(value??"-"));link.type="button";link.addEventListener("click",()=>col.action(row,link));td.replaceChildren(link);}tr.append(td);}); // Klikbare waarden of gewone cellen tonen.
 tbody.append(tr); // Rij toevoegen.
 }); // Einde zichtbare rijen.
 if(!results.length){const tr=el("tr");const td=el("td","","Geen gegevens gevonden");td.colSpan=columns.length;tr.append(td);tbody.append(tr);} // Lege resultaten tonen.
@@ -64,7 +64,7 @@ count.textContent=results.length+" records | Pagina "+(page+1)+" van "+pages; //
 prev.disabled=page===0; // Eerste pagina controleren.
 next.disabled=page>=pages-1; // Laatste pagina controleren.
 }
-columns.forEach(col=>{const th=el("th",col.numeric?"num":"",col.label);th.tabIndex=0;th.style.cursor="pointer";const sort=()=>{descending=sortKey===col.key?!descending:!!col.numeric;sortKey=col.key;page=0;draw();};th.addEventListener("click",sort);th.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();sort();}});head.append(th);}); // Sorteerbare kolomkoppen.
+columns.forEach(col=>{const th=el("th",[col.numeric?"num":"",col.className||""].join(" ").trim(),col.label);if(col.noSort){th.setAttribute("aria-label",col.accessibleLabel||col.label);head.append(th);return;}th.tabIndex=0;th.style.cursor="pointer";const sort=()=>{descending=sortKey===col.key?!descending:!!col.numeric;sortKey=col.key;page=0;draw();};th.addEventListener("click",sort);th.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();sort();}});head.append(th);}); // Sorteerbare kolomkoppen.
 search.addEventListener("input",()=>{page=0;draw();}); // Live zoeken.
 size.addEventListener("change",()=>{page=0;draw();}); // Paginagrootte veranderen.
 prev.addEventListener("click",()=>{page--;draw();}); // Vorige pagina.
@@ -223,6 +223,41 @@ content.append(el("p","muted","De kalender toont verschillen in geregistreerde s
 }
 
 // ======================= GUILD ACTIVITY MATRIX =======================
+// ======================= SHARED DAILY ACTIVITY =======================
+function makeGuildActivityClassifier(dataset,memberIds=null){ // Dezelfde dagvergelijking voor kalender en ledenlijst gebruiken.
+const history=new Map(); // Historie per speler en datum.
+(dataset.scoredb_history||[]).forEach(row=>{if(memberIds&&!memberIds.has(String(row.player_id)))return;const key=String(row.player_id)+"|"+row.date.slice(0,10);history.set(key,{points:row.points==null?null:{value:row.points},battles:row.battles==null?null:{value:row.battles}});}); // Laatste meting per dag kiezen.
+
+const ownHistory=new Map(); // Eigen dagelijkse statistieken gescheiden opslaan.
+for(const capture of profileCaptures(dataset))for(const p of capture.players)if(!memberIds||memberIds.has(String(p.player_id)))ownHistory.set(String(p.player_id)+"|"+capture.snapshot,{points:p.points==null?null:{value:p.points},battles:p.battles==null?null:{value:p.battles}}); // Eigen metingen per speler en datum indexeren.
+// ======================= ACTIVITY CLASSIFICATION =======================
+function classify(playerId,date) { // Dagelijkse veranderingen bepalen.
+const previous=new Date(date+"T00:00:00Z"); // Vorige dag voorbereiden.
+previous.setUTCDate(previous.getUTCDate()-1); // Exact voorgaande dag.
+const previousDay=previous.toISOString().slice(0,10); // Vorige kalenderdag selecteren.
+function compare(metric){for(const [source,map] of [["InnoGames",ownHistory],["ScoreDB",history]]){const now=map.get(String(playerId)+"|"+date)?.[metric]?.value;const old=map.get(String(playerId)+"|"+previousDay)?.[metric]?.value;if(Number.isFinite(now)&&Number.isFinite(old))return {value:now-old,source};}return {value:null,source:null};} // Alleen gelijke bronnen vergelijken.
+const p=compare("points"),b=compare("battles");const points=p.value,battles=b.value; // Beide statistieken onafhankelijk beoordelen.
+const pointState=points==null?"unknown":points>0?"point-up":points<0?"point-down":"same"; // Puntengroei onafhankelijk beoordelen.
+const battleState=battles==null||battles<0?"unknown":battles>0?"battle-up":"same"; // Gevechtsgroei onafhankelijk beoordelen.
+return {pointState,battleState,points,battles,pointsSource:p.source,battlesSource:b.source}; // Beide indicatorhelften retourneren. // Resultaat retourneren.
+}
+
+return classify; // Dagvergelijking beschikbaar maken.
+}
+
+// ======================= GUILD MEMBER ACTIVITY STATUS =======================
+function guildMemberActivity(classify,id,day){ // Activiteitsstatus op laatste meetdag bepalen.
+ let recentKnown=true; // Volledige dekking voor een betrouwbare kleur bewaken.
+ for(let age=0;age<=7;age++){ // Vandaag tot en met zeven dagen geleden beoordelen.
+ const result=classify(id,profileShift(day,-age)); // Alleen opeenvolgende dagmetingen vergelijken.
+ const positive=result.points>0||result.battles>0; // Groei in een van beide statistieken erkennen.
+ if(positive&&age<=2)return {color:"green",label:"Actief: groei binnen 2 dagen"}; // Recente groei is voldoende bewijs.
+ if(positive&&recentKnown)return {color:"yellow",label:"Sporadisch actief: groei 3 tot 7 dagen geleden"}; // Oudere groei met bekende recente dagen.
+ if(result.points!==0||result.battles!==0)recentKnown=false; // Ontbrekende waarden of dalingen niet als inactiviteit tellen.
+ } // Alle relevante dagen gecontroleerd.
+ return recentKnown?{color:"red",label:"Meer dan 7 dagen geen gemeten groei"}:{color:"unknown",label:"Onvoldoende vergelijkbare gegevens"}; // Alleen bij volledige dekking rood tonen.
+}
+
 function renderGuildActivity() { // Activiteiten van een geselecteerd gilde tonen.
 const box=panel("Gildeactiviteit"); // Hoofdpaneel.
 const toolbar=el("div","toolbar activity-toolbar"); // Selectiebalk.
@@ -262,22 +297,7 @@ const legend=el("div","activity-legend"); // Legenda.
 [["point-up","unknown","Puntengroei"],["point-down","unknown","Puntenverlies"],["unknown","battle-up","Meer gevechten"],["same","same","Geen gemeten verandering"],["unknown","unknown","Onbekende gegevens"]].forEach(([p,b,label])=>{const item=el("span","legend-item");item.append(makeActivityDot("span",p,b),el("span","",label));legend.append(item);}); // Onafhankelijke indicatorhelften toelichten.
 box.append(toolbar,summary,legend,wrap,details); // Paneel samenstellen.
 content.append(box); // Paneel in de gekozen container tonen.
-const history=new Map(); // Historie per speler en datum.
-(data.scoredb_history||[]).forEach(row=>{const key=String(row.player_id)+"|"+row.date.slice(0,10);history.set(key,{points:row.points==null?null:{value:row.points},battles:row.battles==null?null:{value:row.battles}});}); // Laatste meting per dag kiezen.
-
-const ownHistory=new Map(); // Eigen dagelijkse statistieken gescheiden opslaan.
-for(const capture of profileCaptures(data))for(const p of capture.players)ownHistory.set(String(p.player_id)+"|"+capture.snapshot,{points:p.points==null?null:{value:p.points},battles:p.battles==null?null:{value:p.battles}}); // Eigen metingen per speler en datum indexeren.
-// ======================= ACTIVITY CLASSIFICATION =======================
-function classify(playerId,date) { // Dagelijkse veranderingen bepalen.
-const previous=new Date(date+"T00:00:00Z"); // Vorige dag voorbereiden.
-previous.setUTCDate(previous.getUTCDate()-1); // Exact voorgaande dag.
-const previousDay=previous.toISOString().slice(0,10); // Vorige kalenderdag selecteren.
-function compare(metric){for(const [source,map] of [["InnoGames",ownHistory],["ScoreDB",history]]){const now=map.get(String(playerId)+"|"+date)?.[metric]?.value;const old=map.get(String(playerId)+"|"+previousDay)?.[metric]?.value;if(Number.isFinite(now)&&Number.isFinite(old))return {value:now-old,source};}return {value:null,source:null};} // Alleen gelijke bronnen vergelijken.
-const p=compare("points"),b=compare("battles");const points=p.value,battles=b.value; // Beide statistieken onafhankelijk beoordelen.
-const pointState=points==null?"unknown":points>0?"point-up":points<0?"point-down":"same"; // Puntengroei onafhankelijk beoordelen.
-const battleState=battles==null||battles<0?"unknown":battles>0?"battle-up":"same"; // Gevechtsgroei onafhankelijk beoordelen.
-return {pointState,battleState,points,battles,pointsSource:p.source,battlesSource:b.source}; // Beide indicatorhelften retourneren. // Resultaat retourneren.
-}
+const classify=makeGuildActivityClassifier(data); // Gedeelde dagvergelijking gebruiken.
 
 // ======================= MATRIX RENDERING =======================
 function draw() { // Geselecteerd gilde en periode weergeven.
@@ -391,8 +411,11 @@ function renderGuildOverview(){ // Gilden en leden op dezelfde pagina tonen.
  const totals=el("div","metrics guild-metrics"); // Responsieve gildetotalen weergeven.
  totals.append(metric("Gerangschikte leden",group.members_count),metric("Spelerspunten",group.points),metric("Bekende gevechten",group.battles),metric("Onbekende gevechtswaarden",group.missing_battles)); // Totalen en dekking tonen.
  detail.append(totals); // Gildestatistieken plaatsen.
- const members=group.members.slice().sort((a,b)=>a.rank-b.rank).map((player,index)=>({...player,guild_rank:index+1})); // Vaste positie binnen het gilde berekenen volgens de wereldranglijst.
- renderTable(members,[numCol("guild_rank","Gilderang"),numCol("rank","Wereldrang"),{...textCol("name","Speler"),action:openPlayerProfile},textCol("era","Tijdperk"),numCol("points","Punten"),numCol("battles","Gevechten"),numCol("points_change","Puntengroei"),numCol("battles_change","Gevechtsgroei")],["name","era","aliases"],"Gildeleden",detail,"Zoek gildelid..."); // Doorzoekbare ledenlijst tonen.
+ const classify=makeGuildActivityClassifier(data,new Set(group.members.map(p=>String(p.player_id)))); // Alleen leden van het gekozen gilde indexeren.
+ const day=data.player_capture.snapshot; // Activiteit beoordelen op de laatste meetdatum.
+ const info=el("p","muted");info.hidden=true;info.setAttribute("aria-live","polite");detail.append(info); // Detail alleen na aantikken tonen.
+ const members=group.members.slice().sort((a,b)=>a.rank-b.rank).map((player,index)=>({...player,guild_rank:index+1,activity_status:guildMemberActivity(classify,player.player_id,day)})); // Vaste positie binnen het gilde berekenen volgens de wereldranglijst.
+ renderTable(members,[{...numCol("guild_rank","Gilde"),className:"guild-rank-col"},{...numCol("rank","Wereld"),className:"guild-rank-col"},{key:"activity_status",label:"",accessibleLabel:"Activiteitsindicatie",className:"guild-state-col",noSort:true,render:row=>{const state=row.activity_status;const dot=el("button","guild-state-dot guild-state--"+state.color);dot.type="button";const label=row.name+": "+state.label+" (peildatum "+dateFmt(day)+")";dot.title=label;dot.setAttribute("aria-label",label);dot.addEventListener("click",()=>{info.textContent=label;info.hidden=false;});return dot;}},{...textCol("name","Speler"),action:openPlayerProfile},textCol("era","Tijdperk"),numCol("points","Punten"),numCol("battles","Gevechten"),numCol("points_change","Puntengroei"),numCol("battles_change","Gevechtsgroei")],["name","era","aliases"],"Gildeleden",detail,"Zoek gildelid..."); // Doorzoekbare ledenlijst tonen.
  back.focus(); // Toetsenbordfocus naar detailpagina verplaatsen.
  }
  renderTable(guilds,[{...textCol("name","Gilde"),action:openGuild},numCol("members_count","Leden"),numCol("points","Spelerspunten"),numCol("battles","Bekende gevechten"),numCol("missing_battles","Gevechten onbekend")],["name","guild_id"],"Gilden",overview,"Zoek gilde..."); // Doorzoekbaar en sorteerbaar overzicht tonen.
