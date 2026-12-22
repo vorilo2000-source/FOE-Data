@@ -84,17 +84,37 @@ const numCol=(key,label)=>({key,label,numeric:true,format:fmt}); // Numerieke ko
 const playerCols=[numCol("rank","Positie"),{...textCol("name","Speler"),action:openPlayerProfile},textCol("guild_name","Gilde"),numCol("points","Punten"),numCol("points_change","Groei"),numCol("points_change_7d","7 dagen"),numCol("points_change_30d","30 dagen"),numCol("battles","Gevechten"),numCol("battles_change","Groei gevechten")]; // Spelerskolommen.
 
 // ======================= DASHBOARD =======================
-function renderDashboard() { // Wereldstatistieken tonen.
-const w=data.player_capture?.statistics??data.dashboard.worldStatistics; // Eigen wereldstatistieken gebruiken indien beschikbaar.
-const grid=el("div","metrics"); // Kaartenraster.
-if(data.player_capture){ // Volledige eigen spelersmeting gebruiken.
-    grid.append(metric("Gerangschikte spelers",w.players_count),metric("Spelers boven 5.000 punten",w.playersAbove5kpts),metric("Actieve spelers",w.activePlayersCount),metric("Actieve vechters",w.activeFightersCount)); // Alleen beschikbare metingen tonen.
-  }else{ // Historische gegevens als terugval gebruiken.
-    grid.append(metric("Spelers boven 5.000 punten",w.playersAbove5kpts),metric("Actieve spelers",w.activePlayersCount),metric("Actieve vechters",w.activeFightersCount)); // Bestaande kaarten behouden.
-  }
-content.append(grid); // Statistieken tonen.
-renderTable(data.players.slice(0,10),[numCol("rank","Positie"),{...textCol("name","Speler"),action:openPlayerProfile},textCol("guild_name","Gilde"),numCol("points","Punten"),numCol("battles","Gevechten")],["name","guild_name"],"Top 10 spelers"); // Ranglijst tonen.
-}
+// ======================= WORLD ACTIVITY SUMMARY =======================
+function summarizeWorldActivity(dataset){ // Classificeer uitsluitend spelers uit de laatste volledige ranglijst.
+ const players=dataset.player_capture?.players; // Gebruik de volledige populatie als referentie.
+ const day=latestActivityDay(dataset); // Gebruik ook de recentere gedeeltelijke meetdagen.
+ if(!Array.isArray(players)||!day)return null; // Verzin geen wereldtotalen bij ontbrekende gegevens.
+ const ids=new Set(players.map(p=>String(p.player_id))); // Tel elke gerangschikte speler eenmaal.
+ const classify=makeGuildActivityClassifier(dataset,ids); // Hergebruik dezelfde betrouwbare dagvergelijking.
+ const boundary=profileShift(day,-7); // Begrens de zeven volledige vergelijkingsintervallen.
+ const counts={total:ids.size,active:0,inactive:0,unknown:0,day}; // Houd ontbrekende dekking afzonderlijk bij.
+ for(const id of ids){ // Beoordeel iedere speler uit de volledige ranglijst.
+ let active=false,inactive=true; // Begin zonder bewezen activiteit of inactiviteit.
+ for(let age=0;age<8;age++){ // Controleer zeven actieve en acht inactieve dagintervallen.
+ const d=profileShift(day,-age),r=classify(id,d),prev=profileShift(d,-1); // Vergelijk per werkelijke meetdag.
+ if(age<7&&((r.points>0&&r.pointsPreviousDay>=boundary)||(r.battles>0&&r.battlesPreviousDay>=boundary)))active=true; // Groei moet binnen de zeven dagen zijn vastgesteld.
+ if(!(r.points===0&&r.battles===0&&r.pointsPreviousDay===prev&&r.battlesPreviousDay===prev))inactive=false; // Acht volledig gemeten nulverschillen zijn vereist.
+ } // Einde periodecontrole.
+ counts[active?"active":inactive?"inactive":"unknown"]++; // Ken exact een categorie toe.
+ } // Einde spelerscontrole.
+ return counts; // Geef de wereldtotalen en peildatum terug.
+} // Einde wereldstatistieken.
+
+// ======================= DASHBOARD =======================
+function renderDashboard(){ // Wereldstatistieken tonen.
+ const stats=summarizeWorldActivity(data); // Bereken de actuele status uit echte metingen.
+ const grid=el("div","metrics"); // Kaartenraster.
+ grid.append(metric("Totale spelers",stats?.total??null),metric("Actieve spelers",stats?.active??null),metric("Niet-actieve spelers",stats?.inactive??null)); // Toon uitsluitend de drie afgesproken kaarten.
+ content.append(grid); // Plaats de statistieken.
+ const note=stats?fmt(stats.unknown)+" spelers met onvoldoende gegevens voor classificatie. Activiteit: laatste 7 dagen; niet-actief: 8 opeenvolgende dagen zonder gemeten verandering. Peildatum activiteit: "+dateFmt(stats.day)+".":"Onvoldoende volledige meetgegevens voor wereldstatistieken."; // Maak de gegevensdekking zichtbaar.
+ content.append(el("p","muted",note)); // Voorkom dat ontbrekende gegevens als inactiviteit worden gelezen.
+ renderTable(data.players.slice(0,10),[numCol("rank","Positie"),{...textCol("name","Speler"),action:openPlayerProfile},textCol("guild_name","Gilde"),numCol("points","Punten"),numCol("battles","Gevechten")],["name","guild_name"],"Top 10 spelers"); // Behoud de ranglijst.
+} // Einde dashboard.
 
 // ======================= NAVIGATION =======================
 const descriptions={dashboard:"Wereldstatistieken",players:"Geimporteerde spelersranglijst",guilds:"Gilden en leden op basis van de spelersranglijst",members:"Leden per geselecteerd gilde",activity:"Historische punten- en gevechtsontwikkeling"}; // Paginabeschrijvingen.

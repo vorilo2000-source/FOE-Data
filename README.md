@@ -1,6 +1,6 @@
 # FOE-Data by Vorilo
 
-Documentation version 0.7 - Corrected activity comparison (2026-12-22)
+Documentation version 0.8 - World activity dashboard (2026-12-22)
 
 Independent, non-commercial Forge of Empires community statistics project.
 
@@ -80,3 +80,10 @@ The activity index dates and expected filenames are validated before loading. If
 
 ## Activity comparison regression - 2026-12-22
 Real Unity observations confirmed that 74 empty records per day on December 10, 11, 12, 13 and 16 now render as fully dotted (370 indicators). The 74 initial observations on December 18 are also dotted. All seven color combinations, missing values, gaps and negative battle changes passed regression tests. Current Unity status on December 21: 72 green, 2 yellow.
+
+## World activity dashboard
+- Three cards: total players in the latest complete ranking, active players and inactive players. The 5,000-point threshold and separate active-fighter count are no longer displayed.
+- Activity uses the latest full or partial activity date. Active means measured points or battle growth within the preceding seven daily intervals, with the comparison fully inside that window.
+- Inactive requires eight consecutive daily comparisons showing exactly zero points and battle changes. Missing observations, incomplete comparisons and decreases do not establish inactivity.
+- Players with insufficient evidence are counted separately in the coverage note, not as inactive. Counts refer to players in the latest complete ranking.
+- Real-data regression on 2026-12-21: 19,292 ranked; 3,239 active; 0 confirmed inactive; 16,053 insufficient evidence. Boundary and missing-data tests passed.
