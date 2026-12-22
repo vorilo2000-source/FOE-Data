@@ -205,3 +205,10 @@ button.activity-split { cursor:pointer; } /* Klikbare dagdetails. */
 .activity-metric--green .metric-value { color:#34c759; } /* Actief: dezelfde groene indicator. */
 .activity-metric--yellow .metric-value { color:#eac43c; } /* Sporadisch actief of tijdelijk geen groei. */
 .activity-metric--red .metric-value { color:#e05252; } /* Niet-actief: dezelfde rode indicator. */
+
+/* ======================= DASHBOARD PLAYER NAVIGATION ======================= */
+.dashboard-player-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* Houd Top 10 direct naast het totaal en de overige kaarten per twee. */
+.dashboard-player-card { text-align: left; min-width: 0; color: var(--text); } /* Behoud de bestaande kaartstijl voor aanklikbare kaarten. */
+.dashboard-player-card:hover { border-color: var(--accent); } /* Maak de navigatie zichtbaar bij aanwijzen. */
+.dashboard-player-card .metric-label { overflow-wrap: anywhere; } /* Houd lange categorielabels leesbaar op kleine schermen. */
+.activity-metric--unknown .metric-value { color: var(--muted); } /* Geef ontbrekende gegevens geen activiteitkleur. */

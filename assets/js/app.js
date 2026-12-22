@@ -24,7 +24,7 @@ return node; // Paneel retourneren.
 }
 
 // ======================= DATA TABLE COMPONENT =======================
-function renderTable(records, columns, searchFields, heading = "", host = content, searchPlaceholder = "Zoeken...") { // Herbruikbare datatabel.
+function renderTable(records, columns, searchFields, heading = "", host = content, searchPlaceholder = "Zoeken...", filterOptions = null) { // Herbruikbare datatabel.
 const box = panel(heading || "Overzicht"); // Tabelpaneel.
 const toolbar = el("div","toolbar"); // Zoekbalk.
 const search = el("input"); // Zoekveld.
@@ -35,7 +35,8 @@ const size = el("select"); // Aantal rijen selecteren.
 size.setAttribute("aria-label","Records per pagina"); // Toegankelijk label.
 [10,25,50,100].forEach(n => { const option = el("option","",n+" per pagina"); option.value=n; size.append(option); }); // Paginaopties.
 size.value = "25"; // Standaard paginagrootte.
-toolbar.append(search,size); // Bediening toevoegen.
+const filterSelect=filterOptions?el("select"):null; // Optioneel filter voor de spelersranglijst.
+if(filterSelect){filterSelect.setAttribute("aria-label","Spelersselectie");for(const [value,label] of filterOptions.choices){const option=el("option","",label);option.value=value;filterSelect.append(option);}filterSelect.value=filterOptions.initial;toolbar.append(search,filterSelect,size);}else toolbar.append(search,size); // Behoud de gewone zoekbalk in andere tabellen.
 const wrap = el("div","table-wrap"); // Scrollcontainer.
 const table = el("table"); // Tabel.
 const thead = el("thead"); // Tabelkop.
@@ -49,6 +50,7 @@ let page=0, sortKey=null, descending=false; // Tabelstatus.
 function draw() { // Tabel opnieuw tekenen.
 const query = search.value.toLocaleLowerCase("nl-NL").trim(); // Zoektekst normaliseren.
 let results = records.filter(row => searchFields.some(key => String(row[key] ?? "").toLocaleLowerCase("nl-NL").includes(query))); // Records filteren.
+if(filterSelect)results=results.filter(row=>filterOptions.matches(row,filterSelect.value)); // Filter de volledige resultaatlijst voor sortering en paginering.
 if(sortKey) results.sort((a,b) => {const x=a[sortKey], y=b[sortKey]; if(x==null)return y==null?0:1; if(y==null)return -1; const c=typeof x==="number"&&typeof y==="number"?x-y:String(x).localeCompare(String(y),"nl",{numeric:true}); return descending?-c:c;}); // Sortering uitvoeren.
 const limit=Number(size.value); // Gekozen paginagrootte.
 const pages=Math.max(1,Math.ceil(results.length/limit)); // Aantal pagina's.
@@ -66,6 +68,7 @@ next.disabled=page>=pages-1; // Laatste pagina controleren.
 }
 columns.forEach(col=>{const th=el("th",[col.numeric?"num":"",col.className||""].join(" ").trim(),col.label);if(col.noSort){th.setAttribute("aria-label",col.accessibleLabel||col.label);head.append(th);return;}th.tabIndex=0;th.style.cursor="pointer";const sort=()=>{descending=sortKey===col.key?!descending:!!col.numeric;sortKey=col.key;page=0;draw();};th.addEventListener("click",sort);th.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();sort();}});head.append(th);}); // Sorteerbare kolomkoppen.
 search.addEventListener("input",()=>{page=0;draw();}); // Live zoeken.
+if(filterSelect)filterSelect.addEventListener("change",()=>{page=0;filterOptions.onChange?.(filterSelect.value);draw();}); // Behoud zoektekst en sortering bij filterwijziging.
 size.addEventListener("change",()=>{page=0;draw();}); // Paginagrootte veranderen.
 prev.addEventListener("click",()=>{page--;draw();}); // Vorige pagina.
 next.addEventListener("click",()=>{page++;draw();}); // Volgende pagina.
@@ -123,15 +126,34 @@ function summarizeWorldActivity(dataset){ // Tel de bestaande kleurstatussen van
 } // Einde wereldstatistieken.
 
 // ======================= DASHBOARD =======================
-function renderDashboard(){ // Wereldstatistieken tonen.
- const stats=summarizeWorldActivity(data); // Bereken de gedeelde statustotalen.
- const grid=el("div","metrics"); // Kaartenraster.
- grid.append(metric("Totale spelers",stats?.total??null)); // Toon het totale aantal gerangschikte spelers.
- for(const [color,label] of [["green","Actieve spelers"],["yellow","Sporadisch actieve spelers"],["red","Niet-actieve spelers"]]){const card=metric(label,stats?.[color]??null);card.classList.add("activity-metric--"+color);grid.append(card);} // Gebruik dezelfde drie herkenbare kleuren.
- content.append(grid); // Plaats de vier statistiekkaarten.
- const note=stats?fmt(stats.unknown)+" spelers met onvoldoende gegevens voor classificatie. Geel: sporadisch actief of tijdelijk geen groei. Peildatum activiteit: "+dateFmt(stats.day)+".":"Onvoldoende volledige meetgegevens voor wereldstatistieken."; // Maak de dekking en betekenis van geel zichtbaar.
- content.append(el("p","muted",note)); // Ontbrekende gegevens blijven apart.
- renderTable(data.players.slice(0,10),[numCol("rank","Positie"),playerActivityColumn(),{...textCol("name","Speler"),action:openPlayerProfile},textCol("guild_name","Gilde"),numCol("points","Punten"),numCol("battles","Gevechten")],["name","guild_name"],"Top 10 spelers"); // Behoud de ranglijst.
+// ======================= PLAYER FILTERS =======================
+const playerFilterChoices=[["all","Alle spelers"],["top10","Top 10"],["green","Actief"],["yellow","Sporadisch actief"],["red","Niet-actief"],["unknown","Onvoldoende gegevens"]]; // Toegestane spelersselecties.
+function normalizePlayerFilter(value){return playerFilterChoices.some(([key])=>key===value)?value:"all";} // Onbekende selecties vallen terug op alle spelers.
+function playerFilterHash(value){return "#players"+(value==="all"?"":"?filter="+encodeURIComponent(value));} // Maak een directe link naar de selectie.
+function renderPlayers(selection="all"){ // Gebruik een gedeelde spelerslijst met een optioneel filter.
+ const initial=normalizePlayerFilter(selection); // Valideer de geselecteerde categorie.
+ const ranked=data.player_capture?data.players.filter(p=>Number.isInteger(p.rank)&&p.rank>0).slice().sort((a,b)=>a.rank-b.rank):[]; // Gebruik uitsluitend de volledige ranglijst voor de Top 10.
+ const topIds=new Set(ranked.slice(0,10).map(p=>String(p.player_id))); // Leg de tien hoogste wereldposities vast.
+ const options={choices:playerFilterChoices,initial,matches:(row,choice)=>choice==="all"||(choice==="top10"?topIds.has(String(row.player_id)):getPlayerActivity(data,row.player_id).color===choice),onChange:choice=>history.replaceState(history.state,"",playerFilterHash(choice))}; // Combineer selectie, gedeelde activiteit en URL.
+ renderTable(data.players,playerCols,["name","guild_name","aliases"],"Spelers",content,"Zoek speler...",options); // Behoud de bestaande tabel en profielkoppelingen.
+} // Einde spelersweergave.
+
+// ======================= DASHBOARD CARD NAVIGATION =======================
+function dashboardPlayerCard(label,value,selection,color=null){ // Maak een toegankelijke aanklikbare statistiekkaart.
+ const card=el("button","metric dashboard-player-card");card.type="button"; // Gebruik een echte knop met toetsenbordbediening.
+ card.append(el("span","metric-label",label),el("strong","metric-value",typeof value==="string"?value:fmt(value))); // Behoud de bestaande kaartopmaak en getalnotatie.
+ if(color)card.classList.add("activity-metric--"+color); // Hergebruik de drie activiteitskleuren.
+ card.addEventListener("click",()=>{location.hash=playerFilterHash(selection);}); // Open de spelerspagina met de bijbehorende selectie.
+ return card; // Geef de kaart terug.
+} // Einde kaartfunctie.
+function renderDashboard(){ // Toon de zes aanklikbare wereldstatistieken.
+ const stats=summarizeWorldActivity(data); // Gebruik de bestaande gedeelde statusberekening.
+ const grid=el("div","metrics dashboard-player-metrics"); // Gebruik twee kolommen voor de afgesproken kaartvolgorde.
+ grid.append(dashboardPlayerCard("Totale spelers",stats?.total??null,"all"),dashboardPlayerCard("Beste spelers","Top 10","top10")); // Plaats de Top 10 naast het totale aantal.
+ for(const [color,label] of [["green","Actieve spelers"],["yellow","Sporadisch actieve spelers"],["red","Niet-actieve spelers"],["unknown","Onvoldoende gegevens"]])grid.append(dashboardPlayerCard(label,stats?.[color]??null,color,color)); // Open iedere activiteitcategorie rechtstreeks.
+ content.append(grid); // Plaats de zes kaarten zonder dubbele spelerslijst.
+ const note=stats?"Geel: sporadisch actief of tijdelijk geen groei. Peildatum activiteit: "+dateFmt(stats.day)+".":"Onvoldoende volledige meetgegevens voor wereldstatistieken."; // Behoud de betekenis en peildatum.
+ content.append(el("p","muted",note)); // Toon de toelichting onder de kaarten.
 } // Einde dashboard.
 
 // ======================= NAVIGATION =======================
@@ -140,6 +162,7 @@ const descriptions={dashboard:"Wereldstatistieken",players:"Geimporteerde speler
 function formatCaptureLabel(capture){ const day=latestActivityDay(data);return "Laatste meting: "+dateFmt(capture.snapshot)+(day&&day!==capture.snapshot?" | Activiteit: "+dateFmt(day):""); } // Alleen de openbare meetdatum tonen.
 
 function navigate(view) { // Geselecteerde pagina openen.
+const [route,query=""]=view.split("?");view=route;const playerFilter=normalizePlayerFilter(new URLSearchParams(query).get("filter")); // Lees alleen de toegestane spelersselectie uit de URL.
 disposePlayerProfile(); // Grafiekwaarnemers bij paginawisseling opruimen.
 if(view==="members")view="guilds"; // Oude ledenlink blijft werken.
 if(view==="changes")view="players"; // Oude gildewissellink verwijst naar de spelerslijst.
@@ -155,7 +178,7 @@ const currentPlayers=Boolean(data.player_capture)&&["dashboard","players","guild
 document.getElementById("snapshot").textContent=data.player_capture?formatCaptureLabel(data.player_capture):"Peildatum "+dateFmt(snapshot); // Laatste volledige spelersmeting tonen.
   status.textContent=data.activity_load_error?"Activiteitsgegevens laden mislukt: "+data.activity_load_error:(data.player_capture?"":"Geen actuele spelersmeting beschikbaar."); // Bronnen en beperkingen zichtbaar maken.
 if(view==="dashboard")renderDashboard(); // Dashboard.
-if(view==="players")renderTable(data.players,playerCols,["name","guild_name","aliases"],"Spelers",content,"Zoek speler..."); // Spelers.
+if(view==="players")renderPlayers(playerFilter); // Open de spelerslijst met de gekozen selectie.
 if(view==="guilds")renderGuildOverview(); // Gecombineerd gildenoverzicht.
 // Gildeleden zijn onderdeel van het gildenoverzicht.
 if(view==="activity")renderGuildActivity(); // Activiteitskalender.
