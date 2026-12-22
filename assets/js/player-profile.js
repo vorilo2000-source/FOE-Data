@@ -179,15 +179,9 @@ function openPlayerProfile(row,trigger){ // Spelersprofiel openen vanuit een tab
  title.textContent=name;description.textContent="Spelersprofiel - Brisgard"; // Spelersnaam bovenaan tonen.
 status.textContent=current?"":"Geen actuele spelersmeting beschikbaar; alleen bekende historische gegevens."; // Alleen ontbrekende actuele gegevens melden.
 snapshot.textContent=current?formatCaptureLabel(data.player_capture):"Actuele meting onbekend"; // Meetinformatie bij het profiel tonen.
- const activityClassifier=makeGuildActivityClassifier(data,new Set([String(id)])); // Dezelfde dagvergelijking gebruiken.
- const activityDay=latestActivityDay(data); // Laatste volledige meetdatum bepalen.
- const activityState=current&&activityDay?guildMemberActivity(activityClassifier,id,activityDay):{color:"unknown",label:"Onvoldoende actuele vergelijkbare gegevens"}; // Bestaande kleurstatus toepassen.
- const activityDot=el("button","guild-state-dot guild-state--"+activityState.color); // Bestaande ronde indicator hergebruiken.
- activityDot.type="button"; // Geen formulieractie uitvoeren.
- const activityLabel=activityState.label+(activityDay?" (peildatum "+dateFmt(activityDay)+")":""); // Toelichting maken.
- activityDot.title=activityLabel;activityDot.setAttribute("aria-label",activityLabel); // Details toegankelijk maken.
- activityDot.addEventListener("click",()=>{status.textContent=activityLabel;}); // Statusdetails na aantikken tonen.
- title.replaceChildren(activityDot,document.createTextNode(" "+name)); // Indicator voor de spelersnaam plaatsen.
+ const activityClassifier=getPlayerActivityContext(data).classify; // Gebruik dezelfde dagvergelijking als de andere weergaven.
+ const activityDot=makePlayerActivityDot(data,id,name); // Gebruik de gedeelde kleurstatus en toelichting.
+ title.replaceChildren(activityDot,document.createTextNode(" "+name)); // Plaats de indicator direct voor de spelersnaam.
 
  const back=el("button","profile-back","Terug naar overzicht");back.type="button";profile.append(back); // Terugknop plaatsen.
  const stats=el("div","metrics guild-metrics"); // Responsieve statistiekkaarten maken.

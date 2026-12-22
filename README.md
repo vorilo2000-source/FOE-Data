@@ -1,6 +1,6 @@
 # FOE-Data by Vorilo
 
-Documentation version 0.8 - World activity dashboard (2026-12-22)
+Documentation version 0.9 - Shared player activity status (2026-12-22)
 
 Independent, non-commercial Forge of Empires community statistics project.
 
@@ -81,9 +81,9 @@ The activity index dates and expected filenames are validated before loading. If
 ## Activity comparison regression - 2026-12-22
 Real Unity observations confirmed that 74 empty records per day on December 10, 11, 12, 13 and 16 now render as fully dotted (370 indicators). The 74 initial observations on December 18 are also dotted. All seven color combinations, missing values, gaps and negative battle changes passed regression tests. Current Unity status on December 21: 72 green, 2 yellow.
 
-## World activity dashboard
-- Three cards: total players in the latest complete ranking, active players and inactive players. The 5,000-point threshold and separate active-fighter count are no longer displayed.
-- Activity uses the latest full or partial activity date. Active means measured points or battle growth within the preceding seven daily intervals, with the comparison fully inside that window.
-- Inactive requires eight consecutive daily comparisons showing exactly zero points and battle changes. Missing observations, incomplete comparisons and decreases do not establish inactivity.
-- Players with insufficient evidence are counted separately in the coverage note, not as inactive. Counts refer to players in the latest complete ranking.
-- Real-data regression on 2026-12-21: 19,292 ranked; 3,239 active; 0 confirmed inactive; 16,053 insufficient evidence. Boundary and missing-data tests passed.
+## Shared player activity status and world dashboard
+- One cached classification per player and latest activity date is shared by the dashboard, general player ranking, guild member list and individual player profile. The indicator appears immediately before the player name. Select it for the status explanation and measurement date.
+- Green: two consecutive active days or retained green after one unchanged day. Yellow: two to seven consecutive unchanged days or recovery not yet confirmed by two active days. Red: eight or more confirmed consecutive unchanged days. Missing comparisons do not establish inactivity; unknown has no visible dot.
+- Four dashboard cards: total players in the latest complete ranking, green, yellow and red. Unknown counts are shown in the coverage note. Yellow also includes temporary lack of measured growth, not necessarily recent activity.
+- Partial captures contribute to activity; the full ranking defines the counted population. No separate world activity classification is used.
+- Real-data regression: 19,292 ranked players; 2,560 green; 15,053 yellow; 0 red; 1,679 unknown. Unity: 72 green, 2 yellow. Shared indicator tests for every ranked player and integration tests passed.

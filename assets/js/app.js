@@ -81,39 +81,57 @@ draw(); // Eerste weergave.
 // ======================= COLUMN DEFINITIONS =======================
 const textCol=(key,label)=>({key,label}); // Tekstkolom.
 const numCol=(key,label)=>({key,label,numeric:true,format:fmt}); // Numerieke kolom.
-const playerCols=[numCol("rank","Positie"),{...textCol("name","Speler"),action:openPlayerProfile},textCol("guild_name","Gilde"),numCol("points","Punten"),numCol("points_change","Groei"),numCol("points_change_7d","7 dagen"),numCol("points_change_30d","30 dagen"),numCol("battles","Gevechten"),numCol("battles_change","Groei gevechten")]; // Spelerskolommen.
+const playerCols=[numCol("rank","Positie"),playerActivityColumn(),{...textCol("name","Speler"),action:openPlayerProfile},textCol("guild_name","Gilde"),numCol("points","Punten"),numCol("points_change","Groei"),numCol("points_change_7d","7 dagen"),numCol("points_change_30d","30 dagen"),numCol("battles","Gevechten"),numCol("battles_change","Groei gevechten")]; // Spelerskolommen.
 
 // ======================= DASHBOARD =======================
 // ======================= WORLD ACTIVITY SUMMARY =======================
-function summarizeWorldActivity(dataset){ // Classificeer uitsluitend spelers uit de laatste volledige ranglijst.
- const players=dataset.player_capture?.players; // Gebruik de volledige populatie als referentie.
- const day=latestActivityDay(dataset); // Gebruik ook de recentere gedeeltelijke meetdagen.
+// ======================= SHARED PLAYER ACTIVITY =======================
+const playerActivityCache=new WeakMap(); // Bewaar een gedeelde classificatie per geladen dataset.
+function getPlayerActivityContext(dataset){ // Hergebruik de dagvergelijking en statusresultaten.
+ const day=latestActivityDay(dataset); // Gebruik de laatste activiteitmeetdag.
+ let entry=playerActivityCache.get(dataset); // Zoek de bestaande berekeningscontext.
+ if(!entry||entry.day!==day){entry={day,classify:makeGuildActivityClassifier(dataset),states:new Map()};playerActivityCache.set(dataset,entry);} // Maak alleen bij nieuwe gegevens een nieuwe context.
+ return entry; // Geef de gedeelde context terug.
+} // Einde contextfunctie.
+function getPlayerActivity(dataset,id){ // Bepaal dezelfde spelersstatus voor alle weergaven.
+ const context=getPlayerActivityContext(dataset),key=String(id); // Gebruik de unieke speler-ID.
+ if(!context.states.has(key)){const state=context.day?guildMemberActivity(context.classify,id,context.day):{color:"unknown",label:"Onvoldoende actuele vergelijkbare gegevens"};context.states.set(key,{...state,day:context.day});} // Bereken iedere status slechts eenmaal.
+ return context.states.get(key); // Geef de gedeelde kleur en toelichting terug.
+} // Einde statusfunctie.
+function makePlayerActivityDot(dataset,id,name,onInfo=null){ // Maak overal dezelfde aanklikbare statusstip.
+ const state=getPlayerActivity(dataset,id); // Gebruik de gedeelde kleurstatus.
+ const dot=el("button","guild-state-dot guild-state--"+state.color); // Hergebruik de bestaande kleuren.
+ dot.type="button"; // Voorkom ongewenste formulieracties.
+ const label=name+": "+state.label+(state.day?" (peildatum "+dateFmt(state.day)+")":""); // Toon de status en peildatum.
+ dot.title=label;dot.setAttribute("aria-label",label); // Maak de betekenis ook toegankelijk.
+ dot.addEventListener("click",()=>{if(onInfo)onInfo(label);else status.textContent=label;}); // Toon details bij selectie.
+ return dot; // Retourneer de compacte indicator.
+} // Einde indicatorfunctie.
+function playerActivityColumn(info=null){ // Maak de indicatorkolom direct voor de spelersnaam.
+ return {key:"activity_status",label:"",accessibleLabel:"Activiteitsindicatie",className:"guild-state-col",noSort:true,render:row=>makePlayerActivityDot(data,row.player_id,row.name,info?label=>{info.textContent=label;info.hidden=false;}:null)}; // Hergebruik dezelfde indicator in iedere ranglijst.
+} // Einde kolomfunctie.
+
+// ======================= WORLD ACTIVITY SUMMARY =======================
+function summarizeWorldActivity(dataset){ // Tel de bestaande kleurstatussen van alle gerangschikte spelers.
+ const players=dataset.player_capture?.players; // Gebruik de laatste volledige ranglijst als populatie.
+ const day=latestActivityDay(dataset); // Gebruik ook gedeeltelijke activiteitmetingen.
  if(!Array.isArray(players)||!day)return null; // Verzin geen wereldtotalen bij ontbrekende gegevens.
- const ids=new Set(players.map(p=>String(p.player_id))); // Tel elke gerangschikte speler eenmaal.
- const classify=makeGuildActivityClassifier(dataset,ids); // Hergebruik dezelfde betrouwbare dagvergelijking.
- const boundary=profileShift(day,-7); // Begrens de zeven volledige vergelijkingsintervallen.
- const counts={total:ids.size,active:0,inactive:0,unknown:0,day}; // Houd ontbrekende dekking afzonderlijk bij.
- for(const id of ids){ // Beoordeel iedere speler uit de volledige ranglijst.
- let active=false,inactive=true; // Begin zonder bewezen activiteit of inactiviteit.
- for(let age=0;age<8;age++){ // Controleer zeven actieve en acht inactieve dagintervallen.
- const d=profileShift(day,-age),r=classify(id,d),prev=profileShift(d,-1); // Vergelijk per werkelijke meetdag.
- if(age<7&&((r.points>0&&r.pointsPreviousDay>=boundary)||(r.battles>0&&r.battlesPreviousDay>=boundary)))active=true; // Groei moet binnen de zeven dagen zijn vastgesteld.
- if(!(r.points===0&&r.battles===0&&r.pointsPreviousDay===prev&&r.battlesPreviousDay===prev))inactive=false; // Acht volledig gemeten nulverschillen zijn vereist.
- } // Einde periodecontrole.
- counts[active?"active":inactive?"inactive":"unknown"]++; // Ken exact een categorie toe.
- } // Einde spelerscontrole.
- return counts; // Geef de wereldtotalen en peildatum terug.
+ const ids=new Set(players.map(p=>String(p.player_id))); // Tel elke speler eenmaal.
+ const counts={total:ids.size,green:0,yellow:0,red:0,unknown:0,day}; // Bewaar de drie kleuren en ontbrekende dekking.
+ for(const id of ids){const state=getPlayerActivity(dataset,id);counts[state.color]++;} // Tel exact dezelfde status als bij de spelersnaam.
+ return counts; // Geef wereldtotalen en peildatum terug.
 } // Einde wereldstatistieken.
 
 // ======================= DASHBOARD =======================
 function renderDashboard(){ // Wereldstatistieken tonen.
- const stats=summarizeWorldActivity(data); // Bereken de actuele status uit echte metingen.
+ const stats=summarizeWorldActivity(data); // Bereken de gedeelde statustotalen.
  const grid=el("div","metrics"); // Kaartenraster.
- grid.append(metric("Totale spelers",stats?.total??null),metric("Actieve spelers",stats?.active??null),metric("Niet-actieve spelers",stats?.inactive??null)); // Toon uitsluitend de drie afgesproken kaarten.
- content.append(grid); // Plaats de statistieken.
- const note=stats?fmt(stats.unknown)+" spelers met onvoldoende gegevens voor classificatie. Activiteit: laatste 7 dagen; niet-actief: 8 opeenvolgende dagen zonder gemeten verandering. Peildatum activiteit: "+dateFmt(stats.day)+".":"Onvoldoende volledige meetgegevens voor wereldstatistieken."; // Maak de gegevensdekking zichtbaar.
- content.append(el("p","muted",note)); // Voorkom dat ontbrekende gegevens als inactiviteit worden gelezen.
- renderTable(data.players.slice(0,10),[numCol("rank","Positie"),{...textCol("name","Speler"),action:openPlayerProfile},textCol("guild_name","Gilde"),numCol("points","Punten"),numCol("battles","Gevechten")],["name","guild_name"],"Top 10 spelers"); // Behoud de ranglijst.
+ grid.append(metric("Totale spelers",stats?.total??null)); // Toon het totale aantal gerangschikte spelers.
+ for(const [color,label] of [["green","Actieve spelers"],["yellow","Sporadisch actieve spelers"],["red","Niet-actieve spelers"]]){const card=metric(label,stats?.[color]??null);card.classList.add("activity-metric--"+color);grid.append(card);} // Gebruik dezelfde drie herkenbare kleuren.
+ content.append(grid); // Plaats de vier statistiekkaarten.
+ const note=stats?fmt(stats.unknown)+" spelers met onvoldoende gegevens voor classificatie. Geel: sporadisch actief of tijdelijk geen groei. Peildatum activiteit: "+dateFmt(stats.day)+".":"Onvoldoende volledige meetgegevens voor wereldstatistieken."; // Maak de dekking en betekenis van geel zichtbaar.
+ content.append(el("p","muted",note)); // Ontbrekende gegevens blijven apart.
+ renderTable(data.players.slice(0,10),[numCol("rank","Positie"),playerActivityColumn(),{...textCol("name","Speler"),action:openPlayerProfile},textCol("guild_name","Gilde"),numCol("points","Punten"),numCol("battles","Gevechten")],["name","guild_name"],"Top 10 spelers"); // Behoud de ranglijst.
 } // Einde dashboard.
 
 // ======================= NAVIGATION =======================
@@ -477,11 +495,11 @@ function renderGuildOverview(){ // Gilden en leden op dezelfde pagina tonen.
  const totals=el("div","metrics guild-metrics"); // Responsieve gildetotalen weergeven.
  totals.append(metric("Gerangschikte leden",group.members_count),metric("Spelerspunten",group.points),metric("Bekende gevechten",group.battles),metric("Onbekende gevechtswaarden",group.missing_battles)); // Totalen en dekking tonen.
  detail.append(totals); // Gildestatistieken plaatsen.
- const classify=makeGuildActivityClassifier(data,new Set(group.members.map(p=>String(p.player_id)))); // Alleen leden van het gekozen gilde indexeren.
- const day=latestActivityDay(data); // Activiteit beoordelen op de laatste meetdatum.
+ // Gebruik de gedeelde spelersstatus voor alle ranglijsten.
+ // De peildatum wordt door de gedeelde statusfunctie bepaald.
  const info=el("p","muted");info.hidden=true;info.setAttribute("aria-live","polite");detail.append(info); // Detail alleen na aantikken tonen.
- const members=group.members.slice().sort((a,b)=>a.rank-b.rank).map((player,index)=>({...player,guild_rank:index+1,activity_status:guildMemberActivity(classify,player.player_id,day)})); // Vaste positie binnen het gilde berekenen volgens de wereldranglijst.
- renderTable(members,[{...numCol("guild_rank","Gilde"),className:"guild-rank-col"},{...numCol("rank","Wereld"),className:"guild-rank-col"},{key:"activity_status",label:"",accessibleLabel:"Activiteitsindicatie",className:"guild-state-col",noSort:true,render:row=>{const state=row.activity_status;const dot=el("button","guild-state-dot guild-state--"+state.color);dot.type="button";const label=row.name+": "+state.label+" (peildatum "+dateFmt(day)+")";dot.title=label;dot.setAttribute("aria-label",label);dot.addEventListener("click",()=>{info.textContent=label;info.hidden=false;});return dot;}},{...textCol("name","Speler"),action:openPlayerProfile},textCol("era","Tijdperk"),numCol("points","Punten"),numCol("battles","Gevechten"),numCol("points_change","Puntengroei"),numCol("battles_change","Gevechtsgroei")],["name","era","aliases"],"Gildeleden",detail,"Zoek gildelid..."); // Doorzoekbare ledenlijst tonen.
+ const members=group.members.slice().sort((a,b)=>a.rank-b.rank).map((player,index)=>({...player,guild_rank:index+1})); // Vaste positie binnen het gilde berekenen volgens de wereldranglijst.
+ renderTable(members,[{...numCol("guild_rank","Gilde"),className:"guild-rank-col"},{...numCol("rank","Wereld"),className:"guild-rank-col"},playerActivityColumn(info),{...textCol("name","Speler"),action:openPlayerProfile},textCol("era","Tijdperk"),numCol("points","Punten"),numCol("battles","Gevechten"),numCol("points_change","Puntengroei"),numCol("battles_change","Gevechtsgroei")],["name","era","aliases"],"Gildeleden",detail,"Zoek gildelid..."); // Doorzoekbare ledenlijst tonen.
  back.focus(); // Toetsenbordfocus naar detailpagina verplaatsen.
  }
  renderTable(guilds,[{...textCol("name","Gilde"),action:openGuild},numCol("members_count","Leden"),numCol("points","Spelerspunten"),numCol("battles","Bekende gevechten"),numCol("missing_battles","Gevechten onbekend")],["name","guild_id"],"Gilden",overview,"Zoek gilde..."); // Doorzoekbaar en sorteerbaar overzicht tonen.
