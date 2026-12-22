@@ -79,6 +79,7 @@ pager.append(prev,count,next); // Paginering samenstellen.
 box.append(toolbar,wrap,pager); // Paneel samenstellen.
 host.append(box); // Paneel in de gekozen container tonen.
 draw(); // Eerste weergave.
+return filterSelect?{setFilter(value){filterSelect.value=value;page=0;filterOptions.onChange?.(value);draw();}}:null; // Laat externe dashboardknoppen dezelfde tabelselectie wijzigen.
 }
 
 // ======================= COLUMN DEFINITIONS =======================
@@ -130,30 +131,37 @@ function summarizeWorldActivity(dataset){ // Tel de bestaande kleurstatussen van
 const playerFilterChoices=[["all","Alle spelers"],["top10","Top 10"],["green","Actief"],["yellow","Sporadisch actief"],["red","Niet-actief"],["unknown","Onvoldoende gegevens"]]; // Toegestane spelersselecties.
 function normalizePlayerFilter(value){return playerFilterChoices.some(([key])=>key===value)?value:"all";} // Onbekende selecties vallen terug op alle spelers.
 function playerFilterHash(value){return "#players"+(value==="all"?"":"?filter="+encodeURIComponent(value));} // Maak een directe link naar de selectie.
-function renderPlayers(selection="all"){ // Gebruik een gedeelde spelerslijst met een optioneel filter.
+function renderPlayers(selection="all",host=content,onChange=choice=>history.replaceState(history.state,"",playerFilterHash(choice))){ // Gebruik een gedeelde spelerslijst met een optioneel filter.
  const initial=normalizePlayerFilter(selection); // Valideer de geselecteerde categorie.
  const ranked=data.player_capture?data.players.filter(p=>Number.isInteger(p.rank)&&p.rank>0).slice().sort((a,b)=>a.rank-b.rank):[]; // Gebruik uitsluitend de volledige ranglijst voor de Top 10.
  const topIds=new Set(ranked.slice(0,10).map(p=>String(p.player_id))); // Leg de tien hoogste wereldposities vast.
- const options={choices:playerFilterChoices,initial,matches:(row,choice)=>choice==="all"||(choice==="top10"?topIds.has(String(row.player_id)):getPlayerActivity(data,row.player_id).color===choice),onChange:choice=>history.replaceState(history.state,"",playerFilterHash(choice))}; // Combineer selectie, gedeelde activiteit en URL.
- renderTable(data.players,playerCols,["name","guild_name","aliases"],"Spelers",content,"Zoek speler...",options); // Behoud de bestaande tabel en profielkoppelingen.
+ const options={choices:playerFilterChoices,initial,matches:(row,choice)=>choice==="all"||(choice==="top10"?topIds.has(String(row.player_id)):getPlayerActivity(data,row.player_id).color===choice),onChange}; // Combineer selectie, gedeelde activiteit en URL.
+ return renderTable(data.players,playerCols,["name","guild_name","aliases"],"Spelers",host,"Zoek speler...",options); // Behoud de bestaande tabel en profielkoppelingen.
 } // Einde spelersweergave.
 
 // ======================= DASHBOARD CARD NAVIGATION =======================
-function dashboardPlayerCard(label,value,selection,color=null){ // Maak een toegankelijke aanklikbare statistiekkaart.
+function dashboardPlayerCard(label,value,selection,color,onSelect){ // Maak een toegankelijke aanklikbare statistiekkaart.
  const card=el("button","metric dashboard-player-card");card.type="button"; // Gebruik een echte knop met toetsenbordbediening.
  card.append(el("span","metric-label",label),el("strong","metric-value",typeof value==="string"?value:fmt(value))); // Behoud de bestaande kaartopmaak en getalnotatie.
  if(color)card.classList.add("activity-metric--"+color); // Hergebruik de drie activiteitskleuren.
- card.addEventListener("click",()=>{location.hash=playerFilterHash(selection);}); // Open de spelerspagina met de bijbehorende selectie.
+ card.setAttribute("aria-pressed","false"); // Geef de actieve selectie toegankelijk aan.
+ card.addEventListener("click",()=>onSelect(selection)); // Wissel de tabelselectie zonder paginanavigatie.
  return card; // Geef de kaart terug.
 } // Einde kaartfunctie.
 function renderDashboard(){ // Toon de zes aanklikbare wereldstatistieken.
  const stats=summarizeWorldActivity(data); // Gebruik de bestaande gedeelde statusberekening.
- const grid=el("div","metrics dashboard-player-metrics"); // Gebruik twee kolommen voor de afgesproken kaartvolgorde.
- grid.append(dashboardPlayerCard("Totale spelers",stats?.total??null,"all"),dashboardPlayerCard("Beste spelers","Top 10","top10")); // Plaats de Top 10 naast het totale aantal.
- for(const [color,label] of [["green","Actieve spelers"],["yellow","Sporadisch actieve spelers"],["red","Niet-actieve spelers"],["unknown","Onvoldoende gegevens"]])grid.append(dashboardPlayerCard(label,stats?.[color]??null,color,color)); // Open iedere activiteitcategorie rechtstreeks.
- content.append(grid); // Plaats de zes kaarten zonder dubbele spelerslijst.
+ const grid=el("div","metrics dashboard-player-metrics"); // Behoud de twee kolommen.
+ const results=el("div","dashboard-player-results"); // Reserveer ruimte onder de kaarten voor precies een spelerslijst.
+ const cards=new Map();let playerTable=null; // Bewaar de selectie en tabel binnen dit dashboard.
+ function markSelection(choice){for(const [key,card] of cards){card.classList.toggle("dashboard-player-card--active",key===choice);card.setAttribute("aria-pressed",String(key===choice));}} // Synchroniseer de kaartmarkering met het tabelfilter.
+ function selectPlayers(choice){if(playerTable){playerTable.setFilter(choice);}else{playerTable=renderPlayers(choice,results,markSelection);markSelection(choice);}} // Bouw de tabel eenmaal en behoud zoeken en sorteren bij volgende selecties.
+ function addCard(label,value,selection,color=null){const card=dashboardPlayerCard(label,value,selection,color,selectPlayers);cards.set(selection,card);grid.append(card);} // Koppel iedere kaart aan dezelfde tabel.
+ addCard("Totale spelers",stats?.total??null,"all");addCard("Beste spelers","Top 10","top10"); // Plaats de Top 10 direct naast het totaal.
+ for(const [color,label] of [["green","Actieve spelers"],["yellow","Sporadisch actieve spelers"],["red","Niet-actieve spelers"],["unknown","Onvoldoende gegevens"]])addCard(label,stats?.[color]??null,color,color); // Behoud de vier activiteitselecties.
+ content.append(grid); // Laat alle kaarten permanent boven de lijst staan.
  const note=stats?"Geel: sporadisch actief of tijdelijk geen groei. Peildatum activiteit: "+dateFmt(stats.day)+".":"Onvoldoende volledige meetgegevens voor wereldstatistieken."; // Behoud de betekenis en peildatum.
- content.append(el("p","muted",note)); // Toon de toelichting onder de kaarten.
+ content.append(el("p","muted",note),results); // Plaats de gedeelde spelerslijst direct onder de kaarten.
+ selectPlayers("top10"); // Toon en markeer standaard de tien hoogst gerangschikte spelers.
 } // Einde dashboard.
 
 // ======================= NAVIGATION =======================

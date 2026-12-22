@@ -212,3 +212,5 @@ button.activity-split { cursor:pointer; } /* Klikbare dagdetails. */
 .dashboard-player-card:hover { border-color: var(--accent); } /* Maak de navigatie zichtbaar bij aanwijzen. */
 .dashboard-player-card .metric-label { overflow-wrap: anywhere; } /* Houd lange categorielabels leesbaar op kleine schermen. */
 .activity-metric--unknown .metric-value { color: var(--muted); } /* Geef ontbrekende gegevens geen activiteitkleur. */
+
+.dashboard-player-card--active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); } /* Markeer de geselecteerde dashboardkaart zonder andere kaarten te wijzigen. */

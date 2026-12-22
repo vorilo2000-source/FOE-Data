@@ -1,6 +1,6 @@
 # FOE-Data by Vorilo
 
-Documentation version 1.0 - Interactive dashboard and player filters (2026-12-22)
+Documentation version 1.1 - Inline dashboard player ranking (2026-12-22)
 
 Independent, non-commercial Forge of Empires community statistics project.
 
@@ -84,13 +84,13 @@ Real Unity observations confirmed that 74 empty records per day on December 10, 
 ## Shared player activity status and world dashboard
 - One cached classification per player and latest activity date is shared by the dashboard, general player ranking, guild member list and individual player profile. The indicator appears immediately before the player name. Select it for the status explanation and measurement date.
 - Green: two consecutive active days or retained green after one unchanged day. Yellow: two to seven consecutive unchanged days or recovery not yet confirmed by two active days. Red: eight or more confirmed consecutive unchanged days. Missing comparisons do not establish inactivity; unknown has no visible dot.
-- Six clickable dashboard cards: total players and Top 10 side by side, followed by active, sporadically active, inactive and insufficient data. All cards open the same player ranking with the corresponding selection. Yellow also includes temporary lack of measured growth, not necessarily recent activity.
+- Six clickable dashboard cards: total players and Top 10 side by side, followed by active, sporadically active, inactive and insufficient data. All cards update one player ranking directly beneath the dashboard cards without navigating away. Top 10 is selected by default. Yellow also includes temporary lack of measured growth, not necessarily recent activity.
 - Partial captures contribute to activity; the full ranking defines the counted population. No separate world activity classification is used.
 - Real-data regression: 19,292 ranked players; 2,560 green; 15,053 yellow; 0 red; 1,679 unknown. Unity: 72 green, 2 yellow. Shared indicator tests for every ranked player and integration tests passed.
 
 ## Dashboard navigation and player filters
 - The player ranking provides all six selections, combined with the existing search, sorting and pagination. Filter changes preserve the search and sorting and reset to the first results page.
 - Top 10 selects world ranks 1 to 10 from the latest complete ranking, rather than the first ten rows of a filtered list.
-- Dashboard cards replace the duplicate Top 10 dashboard table. Player profiles and shared activity classifications remain unchanged.
-- Filter selection is reflected in the URL fragment. Analytics records only the main Players view, not individual filters or search terms.
-- Real-data regression: all 19,292 players, 10 top-ranked players, 2,560 green, 15,053 yellow, zero red and 1,679 unknown. All six card routes, search, sorting, pagination and analytics passed automated checks.
+- The dashboard starts with the Top 10 and retains the six cards above a single shared table. The selected card is highlighted. Clicking another card updates the same table and preserves search and sorting. Player profiles and shared activity classifications remain unchanged.
+- On the independent Players page, filter selection is reflected in the URL fragment. Dashboard filters do not change the page or URL. Analytics continues to record only the four main views, never individual filters or search terms.
+- Real-data regression: all 19,292 players, 10 top-ranked players, 2,560 green, 15,053 yellow, zero red and 1,679 unknown. The default Top 10, all six inline filters, selected card marking, shared table identity, search, pagination and the independent Players page passed automated checks.
