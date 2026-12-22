@@ -1,6 +1,6 @@
 # FOE-Data by Vorilo
 
-Documentation version 0.6 - Validated merged daily activity history (2026-12-21)
+Documentation version 0.7 - Corrected activity comparison (2026-12-22)
 
 Independent, non-commercial Forge of Empires community statistics project.
 
@@ -73,7 +73,10 @@ The guild member list uses the calendar daily comparison and the latest activity
 Each player profile displays the same current activity indicator before the player name. The individual 30-day calendar uses the shared guild calendar component with a single player row, identical split points/battles indicators, seven-day navigation and interactive daily details. Players without a guild are supported. Existing profile charts and history ribbons remain available.
 
 ## Activity calendar comparison and coverage
-Points: orange for growth, red for loss, grey for no recorded growth. Battles: green for an increase, grey otherwise. A completely dotted circle means no data available for that player and day. Received data never produces a half-dotted indicator. Missing or first comparable values remain unknown internally; a grey half does not assert an observed zero when comparison is unavailable. Growth over a gap is shown on the next received day, with the comparison dates in the details. Gaps do not count as consecutive inactive or active days. Both guild and individual player calendars use the same seven color combinations.
+Points: orange for growth, red for loss, grey only for a measured zero difference. Battles: green for an increase, grey only for a measured zero difference. A completely dotted circle means insufficient data for a reliable comparison, including empty records, initial observations, missing comparison values or a decrease in the cumulative battle count. No half-dotted indicators are shown. Available individual differences remain visible in the day details even when the complete indicator is dotted. Growth over a gap is shown on the next received day, with the comparison dates in the details. Gaps do not count as consecutive inactive or active days. Both guild and individual player calendars use the same seven color combinations.
 
 ## Data loading and regression validation
 The activity index dates and expected filenames are validated before loading. If activity data fails to load, the dashboard remains available with a visible warning and full-capture activity fallback. On 2026-12-21 the actual loader successfully processed all four published days, including 19,272 players on the latest day. Calendar, profile and guild regression tests passed; the corrected website was confirmed working in Safari.
+
+## Activity comparison regression - 2026-12-22
+Real Unity observations confirmed that 74 empty records per day on December 10, 11, 12, 13 and 16 now render as fully dotted (370 indicators). The 74 initial observations on December 18 are also dotted. All seven color combinations, missing values, gaps and negative battle changes passed regression tests. Current Unity status on December 21: 72 green, 2 yellow.

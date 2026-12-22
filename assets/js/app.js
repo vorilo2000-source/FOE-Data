@@ -245,6 +245,7 @@ function makeGuildActivityClassifier(dataset,memberIds=null){ // Gildekalender e
 const histories=[{source:"InnoGames",players:new Map(),cache:new Map()},{source:"ScoreDB",players:new Map(),cache:new Map()}]; // Houd de bronnen gescheiden.
 function put(history,id,day,row){ // Registreer een daadwerkelijk ontvangen speler.
 const key=String(id);if(memberIds&&!memberIds.has(key))return; // Gebruik desgewenst alleen geselecteerde spelers.
+if(!Number.isFinite(row.points)&&!Number.isFinite(row.battles))return; // Een leeg record is geen ontvangen meting.
 if(!history.players.has(key))history.players.set(key,new Map()); // Maak een dagindex per speler.
 history.players.get(key).set(day,row); // Bewaar de waarneming op haar eigen datum.
 }
@@ -260,15 +261,16 @@ if(!Number.isFinite(row[metric]))continue; // Ontbrekende metingen zijn geen nul
 if(last[metric]){r[metric]=row[metric]-last[metric].value;r[metric+"PreviousDay"]=last[metric].day;r[metric+"Source"]=history.source;} // Gebruik de laatste beschikbare datum met dezelfde bron.
 last[metric]={day,value:row[metric]}; // Bewaar de nieuwste bekende meting.
 }
-r.pointState=r.points>0?"point-up":r.points<0?"point-down":"same"; // Oranje, rood of grijs bij ontvangen gegevens.
-r.battleState=r.battles>0?"battle-up":"same"; // Groen bij meer gevechten, anders grijs.
+r.hasComparison=Number.isFinite(r.points)&&Number.isFinite(r.battles)&&r.battles>=0; // Beide verschillen moeten betrouwbaar en classificeerbaar zijn.
+r.pointState=!r.hasComparison?"unknown":r.points>0?"point-up":r.points<0?"point-down":"same"; // Grijs uitsluitend bij nulverschil.
+r.battleState=!r.hasComparison?"unknown":r.battles>0?"battle-up":"same"; // Volledig gestippeld bij onvoldoende vergelijking.
 output.set(day,r); // Bewaar het verschil op de nieuwe meetdatum.
 }
 history.cache.set(key,output);return output; // Maak de berekening opnieuw bruikbaar.
 }
 function classify(id,day){ // Zoek de waarneming op de gevraagde dag.
 for(const history of histories){const result=results(history,id).get(day);if(result)return result;} // Geef eigen metingen voorrang en meng nooit bronnen.
-return {hasData:false,dataSource:null,pointState:"unknown",battleState:"unknown",points:null,battles:null,pointsPreviousDay:null,battlesPreviousDay:null,pointsSource:null,battlesSource:null}; // Alleen een volledig ontbrekende dag krijgt een volledig gestippelde cirkel.
+return {hasData:false,hasComparison:false,dataSource:null,pointState:"unknown",battleState:"unknown",points:null,battles:null,pointsPreviousDay:null,battlesPreviousDay:null,pointsSource:null,battlesSource:null}; // Een ontbrekende dag krijgt een volledig gestippelde cirkel.
 }
 return classify; // Deel de classificatie met alle activiteitweergaven.
 }
@@ -337,7 +339,7 @@ const wrap=el("div","table-wrap activity-matrix"); // Horizontaal scrollbare mat
 const details=el("p","muted","Selecteer een dagindicator voor details."); // Dagdetails.
 details.setAttribute("aria-live","polite"); // Toegankelijke detailweergave.
 const legend=el("div","activity-legend"); // Legenda.
-[["point-up","same","Puntengroei"],["point-down","same","Puntenverlies"],["same","battle-up","Meer gevechten"],["same","same","Geen gemeten verandering"],["unknown","unknown","Geen gegevens beschikbaar"]].forEach(([p,b,label])=>{const item=el("span","legend-item");item.append(makeActivityDot("span",p,b),el("span","",label));legend.append(item);}); // Onafhankelijke indicatorhelften toelichten.
+[["point-up","same","Puntengroei"],["point-down","same","Puntenverlies"],["same","battle-up","Meer gevechten"],["same","same","Geen gemeten verandering"],["unknown","unknown","Geen gegevens beschikbaar voor vergelijking"]].forEach(([p,b,label])=>{const item=el("span","legend-item");item.append(makeActivityDot("span",p,b),el("span","",label));legend.append(item);}); // Onafhankelijke indicatorhelften toelichten.
 box.append(toolbar,summary,legend,wrap,details); // Paneel samenstellen.
 host.append(box); // Paneel in de gekozen container tonen.
 const classify=memberClassifier||makeGuildActivityClassifier(data,individual?new Set([String(member.player_id)]):null); // Gedeelde dagvergelijking gebruiken.
@@ -370,7 +372,7 @@ const result=classify(member.player_id,date); // Dagstatus bepalen.
 if(result.hasData){hasData=true;coveredDays++;} // Vergelijkbare gegevens vaststellen.
 const td=el("td","activity-cell"); // Kalendercel.
 const dot=makeActivityDot("button",result.pointState,result.battleState); // Gekleurde indicator.
-const label=member.name+" | "+dateFmt(date)+(result.hasData?" | Punten: "+fmt(result.points)+(result.pointsPreviousDay?" sinds "+dateFmt(result.pointsPreviousDay):" (geen vergelijkingswaarde)")+" | Gevechten: "+fmt(result.battles)+(result.battlesPreviousDay?" sinds "+dateFmt(result.battlesPreviousDay):" (geen vergelijkingswaarde)")+" | "+result.dataSource:" | Geen gegevens beschikbaar"); // Toon het werkelijke vergelijkingsinterval van elke statistiek.
+const label=member.name+" | "+dateFmt(date)+(result.hasData?" | Punten: "+fmt(result.points)+(result.pointsPreviousDay?" sinds "+dateFmt(result.pointsPreviousDay):" (geen vergelijkingswaarde)")+" | Gevechten: "+fmt(result.battles)+(result.battlesPreviousDay?" sinds "+dateFmt(result.battlesPreviousDay):" (geen vergelijkingswaarde)")+" | "+result.dataSource+(result.hasComparison?"":" | Geen volledige vergelijkingsgegevens beschikbaar"):" | Geen gegevens beschikbaar"); // Toon het werkelijke vergelijkingsinterval van elke statistiek.
 dot.title=label; // Tooltip.
 dot.setAttribute("aria-label",label); // Toegankelijk label.
 dot.addEventListener("click",()=>details.textContent=label); // Details bij selectie.
