@@ -77,22 +77,6 @@ table.append(thead,tbody); // Tabel samenstellen.
 wrap.append(table); // Scrollcontainer vullen.
 pager.append(prev,count,next); // Paginering samenstellen.
 box.append(toolbar,wrap,pager); // Paneel samenstellen.
-// ======================= PLAYER ACTIVITY LEGEND =======================
-if(columns===playerCols){ // Toon de legenda uitsluitend in het spelersoverzicht.
- const legend=el("div","muted player-activity-legend"); // Maak de legenda onder de paginering.
- legend.style.cssText="font-size:11px;line-height:1.5;margin-top:8px;"; // Gebruik kleine, rustige tekst.
- const entries=[["green","Actief: activiteit bevestigd gedurende twee opeenvolgende dagen."],["yellow","Sporadisch actief: 2-7 opeenvolgende dagen zonder groei, of activiteit nog niet gedurende twee opeenvolgende dagen hersteld."],["red","Niet-actief: 8 of meer opeenvolgende dagen zonder groei."]]; // Beschrijf de bestaande activiteitscriteria.
- for(const [color,label] of entries){ // Doorloop de drie bestaande statuskleuren.
- const line=el("div"); // Maak een afzonderlijke regel per status.
- const dot=el("span","guild-state-dot guild-state--"+color); // Hergebruik de bestaande stip en kleur.
- dot.style.cssText="display:inline-block;vertical-align:middle;margin-right:6px;"; // Lijn de stip met de tekst uit.
- dot.setAttribute("aria-hidden","true"); // De tekst beschrijft de status reeds.
- line.append(dot,document.createTextNode(label)); // Combineer de stip en toelichting.
- legend.append(line); // Voeg de statusregel toe.
- } // Einde statusregels.
- legend.append(el("div","","Geen gekleurde stip: onvoldoende vergelijkbare gegevens.")); // Verklaar ontbrekende activiteit.
- box.append(legend); // Plaats de legenda binnen de spelersbox.
-} // Einde activiteitslegenda.
 host.append(box); // Paneel in de gekozen container tonen.
 draw(); // Eerste weergave.
 return filterSelect?{setFilter(value){filterSelect.value=value;page=0;filterOptions.onChange?.(value);draw();}}:null; // Laat externe dashboardknoppen dezelfde tabelselectie wijzigen.
@@ -159,6 +143,11 @@ function renderPlayers(selection="all",host=content,onChange=choice=>history.rep
 function dashboardPlayerCard(label,value,selection,color,onSelect){ // Maak een toegankelijke aanklikbare statistiekkaart.
  const card=el("button","metric dashboard-player-card");card.type="button"; // Gebruik een echte knop met toetsenbordbediening.
  card.append(el("span","metric-label",label),el("strong","metric-value",typeof value==="string"?value:fmt(value))); // Behoud de bestaande kaartopmaak en getalnotatie.
+ if(color==="yellow"){ // Verklaar uitsluitend sporadische activiteit.
+  const explanation=el("small","muted","2-7 dagen zonder groei, of na inactiviteit nog geen twee opeenvolgende actieve dagen."); // Toelichting op de bestaande criteria.
+  explanation.style.cssText="display:block;font-size:11px;line-height:1.4;font-weight:400;margin-top:4px;"; // Kleine letters direct onder het getal.
+  card.append(explanation); // Voeg de toelichting binnen de dashboardkaart toe.
+ } // Einde toelichting.
  if(color)card.classList.add("activity-metric--"+color); // Hergebruik de drie activiteitskleuren.
  card.setAttribute("aria-pressed","false"); // Geef de actieve selectie toegankelijk aan.
  card.addEventListener("click",()=>onSelect(selection)); // Wissel de tabelselectie zonder paginanavigatie.
