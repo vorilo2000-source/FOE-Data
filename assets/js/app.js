@@ -143,10 +143,19 @@ function renderPlayers(selection="all",host=content,onChange=choice=>history.rep
 function dashboardPlayerCard(label,value,selection,color,onSelect){ // Maak een toegankelijke aanklikbare statistiekkaart.
  const card=el("button","metric dashboard-player-card");card.type="button"; // Gebruik een echte knop met toetsenbordbediening.
  card.append(el("span","metric-label",label),el("strong","metric-value",typeof value==="string"?value:fmt(value))); // Behoud de bestaande kaartopmaak en getalnotatie.
- if(color==="yellow"){ // Verklaar uitsluitend sporadische activiteit.
-  const explanation=el("small","muted","2-7 dagen zonder groei, of na inactiviteit nog geen twee opeenvolgende actieve dagen."); // Toelichting op de bestaande criteria.
-  explanation.style.cssText="display:block;font-size:11px;line-height:1.4;font-weight:400;margin-top:4px;"; // Kleine letters direct onder het getal.
-  card.append(explanation); // Voeg de toelichting binnen de dashboardkaart toe.
+ // ======================= DASHBOARD CARD EXPLANATIONS =======================
+ const explanations={ // Korte toelichting per bestaande dashboardkaart.
+ all:"Alle spelers in de actuele wereldranglijst.", // Totale spelers.
+ top10:"De tien hoogst gerangschikte spelers.", // Beste spelers.
+ green:"Activiteit bevestigd door twee opeenvolgende dagen groei.", // Actieve spelers.
+ yellow:"2-7 dagen zonder groei, of na inactiviteit nog geen twee opeenvolgende actieve dagen.", // Sporadisch actieve spelers.
+ red:"8 of meer opeenvolgende dagen zonder groei.", // Niet-actieve spelers.
+ unknown:"Onvoldoende opeenvolgende vergelijkbare meetgegevens." // Onvoldoende gegevens.
+ }; // Einde toelichtingen.
+ if(explanations[selection]){ // Voeg alleen bij bekende dashboardkaarten een toelichting toe.
+ const explanation=el("small","muted",explanations[selection]); // Maak de beschrijving.
+ explanation.style.cssText="display:block;font-size:11px;line-height:1.4;font-weight:400;margin-top:4px;"; // Behoud dezelfde tekststijl.
+ card.append(explanation); // Plaats de tekst direct onder het getal.
  } // Einde toelichting.
  if(color)card.classList.add("activity-metric--"+color); // Hergebruik de drie activiteitskleuren.
  card.setAttribute("aria-pressed","false"); // Geef de actieve selectie toegankelijk aan.
