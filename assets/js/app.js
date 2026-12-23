@@ -85,7 +85,7 @@ return filterSelect?{setFilter(value){filterSelect.value=value;page=0;filterOpti
 // ======================= COLUMN DEFINITIONS =======================
 const textCol=(key,label)=>({key,label}); // Tekstkolom.
 const numCol=(key,label)=>({key,label,numeric:true,format:fmt}); // Numerieke kolom.
-const playerCols=[numCol("rank","Positie"),playerActivityColumn(),{...textCol("name","Speler"),action:openPlayerProfile},textCol("guild_name","Gilde"),numCol("points","Punten"),numCol("points_change","Groei"),numCol("points_change_7d","7 dagen"),numCol("points_change_30d","30 dagen"),numCol("battles","Gevechten"),numCol("battles_change","Groei gevechten")]; // Spelerskolommen.
+const playerCols=[numCol("rank","Positie"),playerActivityColumn(),{...textCol("name","Speler"),action:openPlayerProfile},textCol("guild_name","Gilde"),numCol("points","Punten"),numCol("battles","Gevechten")]; // Toon uitsluitend de afgesproken ranglijstkolommen en activiteitsindicator.
 
 // ======================= DASHBOARD =======================
 // ======================= WORLD ACTIVITY SUMMARY =======================

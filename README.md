@@ -1,6 +1,6 @@
 # FOE-Data by Vorilo
 
-Documentation version 1.1 - Inline dashboard player ranking (2026-12-22)
+Documentation version 1.2 - Simplified player ranking (2026-12-23)
 
 Independent, non-commercial Forge of Empires community statistics project.
 
@@ -94,3 +94,5 @@ Real Unity observations confirmed that 74 empty records per day on December 10, 
 - The dashboard starts with the Top 10 and retains the six cards above a single shared table. The selected card is highlighted. Clicking another card updates the same table and preserves search and sorting. Player profiles and shared activity classifications remain unchanged.
 - On the independent Players page, filter selection is reflected in the URL fragment. Dashboard filters do not change the page or URL. Analytics continues to record only the four main views, never individual filters or search terms.
 - Real-data regression: all 19,292 players, 10 top-ranked players, 2,560 green, 15,053 yellow, zero red and 1,679 unknown. The default Top 10, all six inline filters, selected card marking, shared table identity, search, pagination and the independent Players page passed automated checks.
+
+- The shared dashboard and Players ranking displays rank, activity indicator, player name, guild, points and battles. Growth columns are not displayed; historical data and individual player profiles remain unchanged.
