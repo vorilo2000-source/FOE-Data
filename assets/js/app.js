@@ -147,9 +147,9 @@ function dashboardPlayerCard(label,value,selection,color,onSelect){ // Maak een 
  const explanations={ // Korte toelichting per bestaande dashboardkaart.
  all:"Alle spelers in de actuele wereldranglijst.", // Totale spelers.
  top10:"De tien hoogst gerangschikte spelers.", // Beste spelers.
- green:"Activiteit bevestigd door twee opeenvolgende dagen groei.", // Actieve spelers.
- yellow:"2-7 dagen zonder groei, of na inactiviteit nog geen twee opeenvolgende actieve dagen.", // Sporadisch actieve spelers.
- red:"8 of meer opeenvolgende dagen zonder groei.", // Niet-actieve spelers.
+ green:"Activiteit bevestigd door twee opeenvolgende meetdagen groei.", // Actieve spelers.
+ yellow:"2-7 meetdagen zonder groei, of na inactiviteit nog geen twee opeenvolgende actieve meetdagen.", // Sporadisch actieve spelers.
+ red:"8 of meer opeenvolgende meetdagen zonder groei.", // Niet-actieve spelers.
  unknown:"Onvoldoende opeenvolgende vergelijkbare meetgegevens." // Onvoldoende gegevens.
  }; // Einde toelichtingen.
  if(explanations[selection]){ // Voeg alleen bij bekende dashboardkaarten een toelichting toe.
@@ -355,15 +355,17 @@ function classify(id,day){ // Zoek de waarneming op de gevraagde dag.
 for(const history of histories){const result=results(history,id).get(day);if(result)return result;} // Geef eigen metingen voorrang en meng nooit bronnen.
 return {hasData:false,hasComparison:false,dataSource:null,pointState:"unknown",battleState:"unknown",points:null,battles:null,pointsPreviousDay:null,battlesPreviousDay:null,pointsSource:null,battlesSource:null}; // Een ontbrekende dag krijgt een volledig gestippelde cirkel.
 }
+classify.activityDays=id=>[...new Set(histories.flatMap(history=>[...(history.players.get(String(id))?.keys()||[])]))].sort().reverse(); // Gebruik alle ontvangen meetdagen per speler.
 return classify; // Deel de classificatie met alle activiteitweergaven.
 }
 
 // ======================= GUILD MEMBER ACTIVITY STATUS =======================
 function guildMemberActivity(classify,id,day){ // Activiteitsstatus uit opeenvolgende dagen bepalen.
- function dayState(age){ // Een gemeten dag onafhankelijk classificeren.
- const currentDay=profileShift(day,-age);const result=classify(id,currentDay);const yesterday=profileShift(currentDay,-1); // Alleen opeenvolgende dagen tellen voor de status. // Vergelijk dezelfde bron op opeenvolgende dagen.
- if((result.points>0&&result.pointsPreviousDay===yesterday)||(result.battles>0&&result.battlesPreviousDay===yesterday))return "active"; // Gemeten groei bewijst activiteit.
- if(result.points===0&&result.battles===0&&result.pointsPreviousDay===yesterday&&result.battlesPreviousDay===yesterday)return "inactive"; // Beide statistieken moeten ongewijzigd zijn.
+ const dates=classify.activityDays(id).filter(d=>d<=day); // Sla ontbrekende meetdagen over.
+ function dayState(age){ // Classificeer een beschikbare meetdag.
+ const currentDay=dates[age];if(!currentDay)return "unknown";const result=classify(id,currentDay); // Gebruik de werkelijke meetdatum.
+ if((result.points>0&&result.pointsPreviousDay&&result.pointsPreviousDay<currentDay)||(result.battles>0&&result.battlesPreviousDay&&result.battlesPreviousDay<currentDay))return "active"; // Gemeten groei bewijst activiteit.
+ if(result.points===0&&result.battles===0&&result.pointsPreviousDay&&result.pointsPreviousDay<currentDay&&result.battlesPreviousDay&&result.battlesPreviousDay<currentDay)return "inactive"; // Beide statistieken moeten ongewijzigd zijn.
  return "unknown"; // Ontbrekende waarden of dalingen blijven onbekend.
  } // Dagclassificatie afsluiten.
  let previous=null; // Status van de recentere dag bewaren.
@@ -371,14 +373,14 @@ function guildMemberActivity(classify,id,day){ // Activiteitsstatus uit opeenvol
  const state=dayState(age); // Dagstatus ophalen.
  if(state==="unknown")return {color:"unknown",label:"Onvoldoende opeenvolgende vergelijkbare gegevens"}; // Een meetonderbreking niet overbruggen.
  if(state===previous){ // Twee opeenvolgende gelijke dagstatussen gevonden.
- if(state==="active")return {color:"green",label:age===1?"Actief: twee opeenvolgende dagen groei":"Actief: groene status behouden"}; // Twee actieve dagen herstellen groen.
+ if(state==="active")return {color:"green",label:age===1?"Actief: twee opeenvolgende meetdagen groei":"Actief: groene status behouden"}; // Twee actieve dagen herstellen groen.
  if(age===1){ // De laatste twee dagen waren ongewijzigd.
  let days=2; // Bevestigde inactieve dagen tellen.
  while(days<8&&dayState(days)==="inactive")days++; // Alleen aaneengesloten bevestigde dagen meetellen.
- if(days===8)return {color:"red",label:"Meer dan 7 opeenvolgende dagen geen gemeten groei"}; // Acht bevestigde dagen geven rood.
- return {color:"yellow",label:"Minimaal "+days+" opeenvolgende dagen geen gemeten groei"}; // Twee tot zeven bevestigde dagen geven geel.
+ if(days===8)return {color:"red",label:"Meer dan 7 opeenvolgende meetdagen geen gemeten groei"}; // Acht bevestigde dagen geven rood.
+ return {color:"yellow",label:"Minimaal "+days+" opeenvolgende meetdagen geen gemeten groei"}; // Twee tot zeven bevestigde dagen geven geel.
  } // Actuele inactiviteitsreeks afsluiten.
- return {color:"yellow",label:"Sporadisch actief: nog geen twee opeenvolgende actieve dagen"}; // Na inactiviteit eerst geel behouden.
+ return {color:"yellow",label:"Sporadisch actief: nog geen twee opeenvolgende actieve meetdagen"}; // Na inactiviteit eerst geel behouden.
  } // Vastgestelde overgang afsluiten.
  previous=state; // Opeenvolgende dagstatus bewaren.
  } // Eerdere dagen beoordelen totdat de status vaststaat.
