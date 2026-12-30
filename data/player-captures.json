@@ -43,6 +43,10 @@
     {
       "file": "players-2026-12-29.json",
       "day": "2026-12-29"
+    },
+    {
+      "file": "players-2026-12-30.json",
+      "day": "2026-12-30"
     }
   ],
   "world": "nl2",
